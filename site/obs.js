@@ -26,7 +26,8 @@ const PARAMS = {
   fov: num('fov', 30),                       // camera vertical field of view, degrees
   cam: vec('cam', [0, 1.2, 5.5]),            // camera position x,y,z (metres; he is ~1.8 m tall)
   look: vec('look', [0, 1.25, 0]),           // the point the camera looks at
-  x: num('x', 1.3), y: num('y', 0), z: num('z', 0),   // where he stands (y is the desk / floor height)
+  x: num('x', NaN), y: num('y', 0), z: num('z', 0),   // where he stands (y is the desk / floor height).
+                                             // x unset = halfway to the right edge, worked out from the frame's shape
   scale: num('scale', 1),                    // 1 = 1.8 m tall
   yaw: num('yaw', -20),                      // degrees; 0 faces the camera, + turns him toward screen right
   light: vec('light', [-3, 4, 2.5]),         // direction the light comes FROM (default: screen-left, above, in front)
@@ -50,7 +51,6 @@ const qs = () => '?' + Object.entries(P).filter(([k]) => k !== 'obspw')
   .map(([k, v]) => k + '=' + (Array.isArray(v) ? v.map(n => +(+n).toFixed(3)).join(',') : encodeURIComponent(v))).join('&')
   + (P.obspw ? '&obspw=•••' : '');
 const say = (...a) => console.log('%c[obs]', 'color:#a855f7;font-weight:bold', ...a);
-say('settings (copy and edit):', location.origin + location.pathname + qs());
 
 // ---- scene ------------------------------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'default' });
@@ -83,8 +83,13 @@ function apply() {
 }
 function size() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  // NO &x= given: put him halfway between the middle and the right edge of whatever frame this is,
+  // so a 16:9 OBS canvas and a phone held upright both have him in shot (x=1.3 was off a phone's edge)
+  if (!Q.has('x')) { const d = Math.hypot(P.cam[0] - P.look[0], P.cam[1] - P.look[1], P.cam[2] - P.look[2]);
+    P.x = +(0.5 * d * Math.tan(P.fov * Math.PI / 360) * camera.aspect).toFixed(3); apply(); }
 }
 addEventListener('resize', size); size(); apply();
+say('settings (copy and edit):', location.origin + location.pathname + qs());
 
 // ---- him ----------------------------------------------------------------------------------------------
 let ch = null, head = null, idle = null; const face = [];
