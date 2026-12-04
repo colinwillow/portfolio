@@ -20,7 +20,7 @@ export const BRAIN = 'https://orb-brain.colinwillowtree.workers.dev';
 /* HOW FAST HE TALKS, set here because Eleven v4 ignores the API's speed setting: his audio is played
    this much faster (the mouth keeps pace). `?talkrate=1.15` in the address tries another live. */
 const TALKRATE = Math.min(1.4, Math.max(0.7, +new URLSearchParams(location.search).get('talkrate') || 1.08));
-const canon = n => n.toLowerCase().replace(/[^a-z]/g, '').replace(/mix$/, '');
+export const canon = n => n.toLowerCase().replace(/[^a-z]/g, '').replace(/mix$/, '');
 
 // --- where things are, for "take me to ..." ----------------------------------
 const SYN = {
@@ -47,7 +47,7 @@ export function routeFor(text, items) {
 }
 
 // --- the brain ------------------------------------------------------------------
-function createBrain(known) {
+export function createBrain(known) {
   const log = [];
   return {
     log,
@@ -77,13 +77,29 @@ function createBrain(known) {
   };
 }
 
-async function voice(text, prev, next) {
+export async function voice(text, prev, next) {
   const res = await fetch(BRAIN + '/speak', { method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ text, persona: 'colin', marks: 1, prev, next }) });
   if (!res.ok) throw new Error('speak ' + res.status);
   const j = await res.json();
   const bytes = Uint8Array.from(atob(j.audio_base64), c => c.charCodeAt(0));
   return { bytes: bytes.buffer, marks: j.normalized_alignment || j.alignment || null, text };
+}
+
+// the teeth export with no material: teeth white, gums and tongue pink (shared with the OBS overlay)
+export function paintMouth(o) {
+  const g = o.geometry, P = g.attributes.position, I = g.index, n = P.count;
+  const id = new Map(), par = [], vid = new Int32Array(n);
+  const find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
+  for (let i = 0; i < n; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4);
+    if (!id.has(k)) { id.set(k, id.size); par.push(id.size - 1); } vid[i] = id.get(k); }
+  if (I) for (let f = 0; f < I.count; f += 3) { const a = find(vid[I.getX(f)]); par[find(vid[I.getX(f + 1)])] = a; par[find(vid[I.getX(f + 2)])] = a; }
+  const size = new Map(); for (let i = 0; i < n; i++) { const r = find(vid[i]); size.set(r, (size.get(r) || 0) + 1); }
+  const teeth = new Set([...size].sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]));
+  const white = new THREE.Color(0xf4efe6), pink = new THREE.Color(0xc76a72), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) (teeth.has(find(vid[i])) ? white : pink).toArray(col, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
 }
 
 // --- the body --------------------------------------------------------------------
@@ -181,20 +197,6 @@ export function createMiniColin({ go, known, items, pageOf }) {
   /* HIS MOUTH. The export's mouth mesh has no material, so it is coloured here: it is four
      separate pieces -- the upper and lower rows of teeth (the two biggest), and the upper gums
      and the lower gums-and-tongue -- found by welding the vertices and grouping what connects. */
-  function paintMouth(o) {
-    const g = o.geometry, P = g.attributes.position, I = g.index, n = P.count;
-    const id = new Map(), par = [], vid = new Int32Array(n);
-    const find = x => { while (par[x] !== x) x = par[x] = par[par[x]]; return x; };
-    for (let i = 0; i < n; i++) { const k = P.getX(i).toFixed(4) + ',' + P.getY(i).toFixed(4) + ',' + P.getZ(i).toFixed(4);
-      if (!id.has(k)) { id.set(k, id.size); par.push(id.size - 1); } vid[i] = id.get(k); }
-    if (I) for (let f = 0; f < I.count; f += 3) { const a = find(vid[I.getX(f)]); par[find(vid[I.getX(f + 1)])] = a; par[find(vid[I.getX(f + 2)])] = a; }
-    const size = new Map(); for (let i = 0; i < n; i++) { const r = find(vid[i]); size.set(r, (size.get(r) || 0) + 1); }
-    const teeth = new Set([...size].sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]));
-    const white = new THREE.Color(0xf4efe6), pink = new THREE.Color(0xc76a72), col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) (teeth.has(find(vid[i])) ? white : pink).toArray(col, i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    o.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
-  }
   function lifeClip(name) {
     if (name === 'idle' && groove && state === 'off' && LIFE.clips.dance) name = 'dance';
     const c = LIFE.clips[name]; if (!c || LIFE.cur === c) return; LIFE.cur = c; document.body.dataset.colinClip = name;   // (readable from outside: which clip he is in)

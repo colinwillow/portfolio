@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Colin · OBS overlay</title>
+<!-- An OBS Browser Source: Colin standing on the desk over the camera feed. Everything transparent,
+     nothing on screen but him and his shadow. All settings are URL params -- see site/obs.js. -->
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent !important; cursor: none; }
+  canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; background: transparent; }
+</style>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<script type="module" src="../site/obs.js?v=ad79e35a"></script>
+</body>
+</html>

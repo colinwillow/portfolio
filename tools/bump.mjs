@@ -34,7 +34,7 @@ for (let pass = 0; pass < 12; pass++) {
   if (!moved) break;
 }
 // The page itself: app.js and the stylesheet.
-for (const page of ['index.html', 'lab/index.html']) {
+for (const page of ['index.html', 'lab/index.html', 'obs/index.html']) {
   const p = path.join(ROOT, page); if (!fs.existsSync(p)) continue;
   const src = fs.readFileSync(p, 'utf8');
   const out = src.replace(/((?:src|href)=")((?:\.\.\/)?(?:site|lab)\/[^"?]+\.(?:js|css))(\?v=[0-9a-f]+)?"/g,
