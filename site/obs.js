@@ -45,6 +45,10 @@ const PARAMS = {
   thresh: num('thresh', -40),                // dB: louder than this counts as you talking
   talk: Q.get('talk') === '1',               // conversation with him through the mic
   talkrate: num('talkrate', 1.08),           // how fast he talks (same pitch)
+  you: (() => { const v = String(Q.get('you') ?? '').split(',').map(Number); return v.length === 2 && v.every(Number.isFinite) ? v : [-0.7, 0.55]; })(),
+                                             // where YOU are on screen, x,y from -1..1 (left/bottom to right/top): he looks there while you talk
+  turn: num('turn', 0.45),                   // how much of that turn his body does as well (0 = head only)
+  debug: Q.get('debug') === '1',             // a small readout: is the mic level arriving, and how loud
 };
 const P = PARAMS;
 const qs = () => '?' + Object.entries(P).filter(([k]) => k !== 'obspw')
@@ -119,19 +123,31 @@ loadCharacter(new URL('../models/colin.glb', import.meta.url).href).then(c => {
 // idle: a look somewhere every few seconds (now and then at you); while you talk, or he does, at the camera
 const lookNow = new THREE.Vector2(), lookWant = new THREE.Vector2(); let lookT = 1;
 const hv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-function atCamera() {
-  if (!head) return lookWant.set(0, 0);
-  head.getWorldPosition(hv); hv.subVectors(camera.position, hv).applyAxisAngle(up, -root.rotation.y);
-  const yaw = Math.atan2(hv.x, hv.z), pitch = Math.atan2(hv.y, Math.hypot(hv.x, hv.z));
-  return lookWant.set(THREE.MathUtils.clamp(yaw, -0.75, 0.75), THREE.MathUtils.clamp(pitch, -0.35, 0.45));
+// yaw/pitch from his head to a world point, in his own frame
+function anglesTo(pt, out) {
+  if (!head) return out.set(0, 0);
+  head.getWorldPosition(hv); hv.subVectors(pt, hv).applyAxisAngle(up, -P.yaw * Math.PI / 180);   // from his BASE facing, so the body turn below cannot feed back
+  return out.set(Math.atan2(hv.x, hv.z), Math.atan2(hv.y, Math.hypot(hv.x, hv.z)));
 }
+const clampLook = v => v.set(THREE.MathUtils.clamp(v.x, -0.75, 0.75), THREE.MathUtils.clamp(v.y, -0.35, 0.45));
+function atCamera() { return clampLook(anglesTo(camera.position, lookWant)); }
+// YOU: a point on screen (&you=), placed at his own depth, so "look at the person on the left" is a
+// direction in the picture rather than something to measure in metres
+const youPt = new THREE.Vector3();
+function atYou() {
+  if (!head) return lookWant.set(0, 0);
+  head.getWorldPosition(youPt).project(camera);
+  youPt.set(P.you[0], P.you[1], youPt.z).unproject(camera);
+  return clampLook(anglesTo(youPt, lookWant));
+}
+let body = 0;   // extra yaw his whole body turns toward you while you talk
 
 // ---- your voice level: getUserMedia, else OBS's own meter --------------------------------------------
 let ctx = null;
 const audio = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
 const wake = () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); };
 addEventListener('pointerdown', wake); addEventListener('keydown', wake);
-let level = -100, levelAt = 0, levelFrom = 'none', heardAt = -1e9;
+let level = -100, levelAt = 0, levelFrom = 'none', heardAt = -1e9, status = 'starting';
 let analyser = null; const buf = new Float32Array(1024);
 async function micLevel() {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('no getUserMedia here');
@@ -147,29 +163,71 @@ function readMic() {
   analyser.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
   level = 10 * Math.log10(s / buf.length + 1e-12); levelAt = performance.now();
 }
+/* obs-websocket v5, just enough of it: Hello -> Identify (with the challenge/salt auth) -> Identified,
+   then Event messages. Same surface as the library's (connect, on), so obsLevel does not know which. */
+function miniOBS() {
+  const EventSubscription = { All: 4095, InputVolumeMeters: 1 << 16 };
+  const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const sha = async str => b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)));
+  class OBSWebSocket {
+    constructor() { this.h = {}; }
+    on(ev, fn) { (this.h[ev] ||= []).push(fn); }
+    emit(ev, d) { (this.h[ev] || []).forEach(f => f(d)); }
+    connect(url, password, { eventSubscriptions } = {}) {
+      return new Promise((res, rej) => {
+        const ws = new WebSocket(url, 'obswebsocket.json'); let ok = false;
+        ws.onerror = () => { if (!ok) rej(new Error('could not open ' + url + ' (is the WebSocket server on?)')); };
+        ws.onclose = e => { if (!ok) rej(Object.assign(new Error(e.reason || 'closed during handshake' + (e.code === 4009 ? ' -- authentication failed' : '')), { code: e.code })); else this.emit('ConnectionClosed', { code: e.code, message: e.reason }); };
+        ws.onmessage = async m => {
+          const { op, d } = JSON.parse(m.data);
+          if (op === 0) {                       // Hello
+            const id = { rpcVersion: 1, eventSubscriptions };
+            if (d.authentication) {
+              if (!password) { rej(new Error('OBS wants a password: add &obspw=')); ws.close(); return; }
+              id.authentication = await sha(await sha(password + d.authentication.salt) + d.authentication.challenge);
+            }
+            ws.send(JSON.stringify({ op: 1, d: id }));
+          } else if (op === 2) { ok = true; res(d); }                                   // Identified
+          else if (op === 5) this.emit(d.eventType, d.eventData || {});                 // Event
+        };
+      });
+    }
+  }
+  return { OBSWebSocket, EventSubscription };
+}
 async function obsLevel() {
   if (!P.mic) throw new Error('no &mic= input name given for OBS');
-  const { default: OBSWebSocket, EventSubscription } = await import('https://cdn.jsdelivr.net/npm/obs-websocket-js@5.0.8/dist/json.js/+esm');
+  // the obs-websocket-js library, or -- if the CDN cannot be reached -- the few lines of the protocol below
+  let OBSWebSocket, EventSubscription;
+  try { ({ default: OBSWebSocket, EventSubscription } = await import('https://cdn.jsdelivr.net/npm/obs-websocket-js@5.0.8/dist/json.js/+esm')); }
+  catch (e) { say('obs-websocket-js could not load (' + (e.message || e) + '): using the built-in client'); ({ OBSWebSocket, EventSubscription } = miniOBS()); }
   let named = false, delay = 2000;
   const go = async () => {
     const obs = new OBSWebSocket();
     obs.on('InputVolumeMeters', ({ inputs }) => {
       const it = inputs.find(i => i.inputName === P.mic);
-      if (!it) { if (!named) { named = true; say(`OBS input "${P.mic}" not in the meters; inputs seen:`, inputs.map(i => i.inputName).join(', ')); } return; }
+      if (!it) { const seen = inputs.map(i => i.inputName).join(', ');
+        status = `connected, but no input named "${P.mic}" -- OBS has: ${seen || '(none)'}`;
+        if (!named) { named = true; say(status); } return; }
       const peak = Math.max(0, ...(it.inputLevelsMul || []).map(c => c[1] ?? c[0] ?? 0));   // [magnitude, peak, input peak] per channel
       level = peak > 0 ? 20 * Math.log10(peak) : -100; levelAt = performance.now();
     });
-    obs.on('ConnectionClosed', () => { levelFrom = 'none'; setTimeout(go, delay); delay = Math.min(30000, delay * 2); });   // OBS restarted: try again
-    await obs.connect('ws://' + P.obshost, P.obspw || undefined,
-      { eventSubscriptions: EventSubscription.All | EventSubscription.InputVolumeMeters });
-    delay = 2000; levelFrom = 'obs'; say(`listening via obs-websocket (${P.obshost}), input "${P.mic}"`);
+    obs.on('ConnectionClosed', e => { levelFrom = 'none'; status = `websocket closed (${e?.code || ''} ${e?.message || ''}) -- retrying`;
+      setTimeout(() => go().catch(() => {}), delay); delay = Math.min(30000, delay * 2); });   // OBS restarted: try again
+    status = `connecting to ws://${P.obshost} ...`;
+    try {
+      await obs.connect('ws://' + P.obshost, P.obspw || undefined,
+        { eventSubscriptions: EventSubscription.All | EventSubscription.InputVolumeMeters });
+    } catch (e) { status = `websocket failed: ${e?.code || ''} ${e?.message || e}` + (/auth/i.test(e?.message || '') ? ' (check &obspw=)' : ''); say(status); throw e; }
+    delay = 2000; levelFrom = 'obs'; status = `connected to OBS, waiting for "${P.mic}" levels`;
+    say(`listening via obs-websocket (${P.obshost}), input "${P.mic}"`);
   };
   await go();
 }
 (async () => {
-  if (P.listen === 'off') return say('listening off');
-  if (P.listen !== 'obs') try { await micLevel(); return; } catch (e) { say('mic not available:', e.message || e); }
-  if (P.listen !== 'mic') try { await obsLevel(); return; } catch (e) { say('obs-websocket not available:', e.message || e); }
+  if (P.listen === 'off') { status = 'listening off'; return say(status); }
+  if (P.listen !== 'obs') try { status = 'asking for the mic ...'; await micLevel(); status = 'mic (getUserMedia)'; return; } catch (e) { status = 'mic: ' + (e.message || e); say('mic not available:', e.message || e); }
+  if (P.listen !== 'mic') try { await obsLevel(); return; } catch (e) { if (!/^websocket/.test(status)) status = 'obs: ' + (e.message || e); say('obs-websocket not available:', e.message || e); }
   say('no voice level: he will just idle');
 })();
 
@@ -212,6 +270,19 @@ if (P.talk) {
 // for the OBS "Interact" window or a dev console: obs.say('hello'), obs.ask('...'), obs.set({ x: 1.1 })
 window.obs = { P, say: t => speakAll(t), ask, set(o) { Object.assign(P, o); apply(); size(); say('settings:', location.origin + location.pathname + qs()); } };
 
+// ---- &debug=1: a readout in the corner (the only thing this page ever draws besides him) ----------
+let dbg = null, dbgAt = 0;
+function debugDraw(now, listening) {
+  if (now - dbgAt < 200) return; dbgAt = now;
+  if (!dbg) { dbg = document.createElement('pre'); Object.assign(dbg.style, { position: 'fixed', left: '12px', top: '12px', margin: 0, padding: '8px 10px',
+    font: '14px/1.4 ui-monospace,monospace', color: '#fff', background: 'rgba(0,0,0,.6)', borderRadius: '6px', zIndex: 2, pointerEvents: 'none' }); document.body.appendChild(dbg); }
+  const fresh = levelAt && now - levelAt < 1000;
+  const bar = fresh ? '#'.repeat(Math.max(0, Math.min(30, Math.round((level + 70) / 2)))) : '';
+  dbg.textContent = `listen: ${P.listen}  source: ${levelFrom}\n${status}\n`
+    + `level: ${fresh ? level.toFixed(1) + ' dB' : '(nothing arriving)'}  thresh ${P.thresh}\n${bar}\n`
+    + `you talking: ${listening ? 'YES' : 'no'}`;
+}
+
 // ---- frame loop, capped -------------------------------------------------------------------------------
 const clock = new THREE.Clock(); let last = 0, blink = 0, blinkT = 2;
 function frame(now) {
@@ -227,13 +298,20 @@ function frame(now) {
   if (head) head.quaternion.copy(headBase);           // last frame's glance off before the mixer runs
   ch.mixer.update(dt);
   // look: at the camera while either of you talks (a touch higher while he listens), else wandering
-  if (listening || talking) { atCamera(); if (listening) lookWant.y += 0.08; lookT = 1.5; }
+  // while you talk he turns to YOU (head, and some of his body); while he talks, to the camera
+  if (listening) { atYou(); lookT = 1.5; } else if (talking) { atCamera(); lookT = 1.5; }
   else if ((lookT -= dt) <= 0) {
     lookT = 2.5 + Math.random() * 3.5;
-    if (Math.random() < 0.35) atCamera(); else lookWant.set((Math.random() * 2 - 1) * 0.5, -0.12 + Math.random() * 0.25);
+    const r = Math.random(); if (r < 0.25) atCamera(); else if (r < 0.45) atYou(); else lookWant.set((Math.random() * 2 - 1) * 0.5, -0.12 + Math.random() * 0.25);
   }
+  // the body takes `turn` of the head's yaw toward you, and the head keeps the rest (no double turn)
+  const bodyWant = listening ? lookWant.x * P.turn : 0;
+  body += (bodyWant - body) * (1 - Math.exp(-3 * dt));
+  root.rotation.y = P.yaw * Math.PI / 180 + body;
   lookNow.lerp(lookWant, 1 - Math.exp(-(listening || talking ? 6 : 2.5) * dt));
-  if (head) { headBase.copy(head.quaternion); glance.setFromEuler(eul.set(-lookNow.y, lookNow.x, 0)); head.quaternion.multiply(glance); }
+  if (P.debug) debugDraw(now, listening);
+  // the head does what the body has not
+  if (head) { headBase.copy(head.quaternion); glance.setFromEuler(eul.set(-lookNow.y, lookNow.x - body, 0)); head.quaternion.multiply(glance); }
   // face: his own head shape always on, blinks, and the visemes while he speaks
   blinkT -= dt; if (blinkT < 0) { blink = 1; blinkT = 2 + Math.random() * 4; }
   blink = Math.max(0, blink - dt * 7);
