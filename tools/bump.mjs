@@ -34,10 +34,10 @@ for (let pass = 0; pass < 12; pass++) {
   if (!moved) break;
 }
 // The page itself: app.js and the stylesheet.
-for (const page of ['index.html', 'lab/index.html', 'obs/index.html']) {
+for (const page of ['index.html', 'lab/index.html', 'obs/index.html', 'obs/control/index.html']) {
   const p = path.join(ROOT, page); if (!fs.existsSync(p)) continue;
   const src = fs.readFileSync(p, 'utf8');
-  const out = src.replace(/((?:src|href)=")((?:\.\.\/)?(?:site|lab)\/[^"?]+\.(?:js|css))(\?v=[0-9a-f]+)?"/g,
+  const out = src.replace(/((?:src|href)=")((?:\.\.\/)*(?:site|lab)\/[^"?]+\.(?:js|css))(\?v=[0-9a-f]+)?"/g,
     (m, pre, url) => { const t = path.resolve(path.dirname(p), url); return fs.existsSync(t) ? `${pre}${url}?v=${hash(t)}"` : m; })
     .replace(/(src=")(lab\.js)(\?v=[0-9a-f]+)?"/, (m, pre, url) => `${pre}${url}?v=${hash(path.join(ROOT, 'lab', url))}"`);
   if (out !== src) { fs.writeFileSync(p, out); changed++; }
