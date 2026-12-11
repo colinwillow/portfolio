@@ -50,7 +50,7 @@ export const SECTIONS = [
 
 // ORDER MATTERS: most developed first (Colin's ranking). status: 'live' | 'dev' (playable but in development) | 'soon'
 export const PLAY = [
-  { video: ['korajin-title', 'korajin-load'], slug: 'korajin', icon: 'korajin', shot: 'korajin', gallery: ['korajin-key'], title: 'Korajin: Spiritkeeper', kind: 'Game', status: 'dev', thumb: 'korajin',
+  { video: ['korajin-temple', 'korajin-campfire'], slug: 'korajin', icon: 'korajin', shot: 'korajin', gallery: ['korajin-key', 'korajin-campfire'], title: 'Korajin: Spiritkeeper', kind: 'Game', status: 'dev', thumb: 'korajin',
     url: GH + 'korajin/', tags: ['three.js', 'action', 'puzzles'],
     blurb: 'A samurai action game across floating sky temples. Every enemy has its own tactic, and every puzzle runs on a machine you can see: updrafts, water wheels, counterweights.' },
   { slug: 'cyanide', icon: 'cyanide', shot: 'cyanide', title: 'Cyanide', kind: 'Game', status: 'dev', thumb: 'cyanide',
