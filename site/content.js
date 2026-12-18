@@ -42,7 +42,7 @@ export const SECTIONS = [
   { key: 'scripts',   label: 'Scripts',   tier: 1, lat:  38, lon:  100, blurb: 'Cinema 4D and pipeline scripts from the tutorials.' },
   { key: 'web',       label: 'Web',       tier: 2, lat: -40, lon:  150, blurb: 'Sites built for brands and friends.' },
   { key: 'studios',   label: 'Studios',   tier: 2, lat:  52, lon:  -70, blurb: 'SeaWillow, Majia and Unknown.' },
-  { key: 'writing',   label: 'Thoughts',   tier: 2, lat:  30, lon:  165, blurb: 'Essays about art and making, read aloud.' },
+  { key: 'writing',   label: 'Thoughts',   tier: 2, lat:  30, lon:  165, blurb: 'Essays about art and making.' },
   { key: 'audio',     label: 'Audio',     tier: 2, lat: -30, lon:  -95, blurb: 'Game soundtracks, and free sound effects to download.' },
   { key: 'tutorials', label: 'Tutorials', tier: 1, lat:  45, lon:  130, blurb: 'How the games and characters are made, step by step. Free, with the files.' },
   { key: 'about',     label: 'Colin',     tier: 3, lat:  -8, lon: -170, blurb: 'Who made this.' },
@@ -266,8 +266,10 @@ export const ASSETS = [
 // Essays. `reading` is optional -- without one the page is just the text.
 // See writing/README.md for how a reading is made.
 export const WRITING = [
-  { slug: 'art-has-two-lives', title: 'Art Has Two Lives', text: 'writing/art-has-two-lives.md',
-    excerpt: 'Most criticism of AI in art misses one thing: art has two lives.', note: 'A short opening; the full essay is on its way.' },
+  { slug: 'the-bicycle-not-the-shortcut', aliases: ['art-has-two-lives'], title: 'The Bicycle, Not the Shortcut: On AI and Art', text: 'writing/the-bicycle-not-the-shortcut.md',
+    excerpt: 'Most criticism of AI in art misses one thing: art has two lives.' },
+  { slug: 'art-is-understanding', title: 'Art Is Understanding', text: 'writing/art-is-understanding.md',
+    excerpt: 'Art is understanding itself, made visible, set down somewhere outside the body so it can be picked up again.' },
 ];
 
 // Scripts. Slugs exist before the files do so tutorial links can go out early.

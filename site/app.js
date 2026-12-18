@@ -1,4 +1,4 @@
-import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=9e319796';
+import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=0a2b8dc8';
 import { onAccent, nextPreset, randomAccent, initTheme, setTheme, sectionColours } from './palette.js?v=7fa72879';
 
 const BASE = window.BASE || '/';
@@ -345,7 +345,7 @@ const PAGES = {
   writing(slug) {
     const s = sectionOf('writing');
     if (slug) {
-      const it = WRITING.find(x => x.slug === slug);
+      const it = WRITING.find(x => x.slug === slug || x.aliases?.includes(slug));
       if (!it) return missing();
       after = () => import('./reader.js?v=09b14f2b').then(async m => { mounted = await m.mountReader($('#essay'), it); });
       return `<div class="wrap narrow">${crumbs(link('writing', 'Thoughts'), esc(it.title))}
