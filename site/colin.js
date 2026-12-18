@@ -13,7 +13,7 @@
 // here, the page moves at once, and he talks about it while it does.
 
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=658800a2';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=000624b5';
 import { mouth, speakBuffer, hush, VISEME, JAW } from './speech.js?v=86e3fd1c';
 
 export const BRAIN = 'https://orb-brain.colinwillowtree.workers.dev';

@@ -56,44 +56,52 @@ function loadGLTF(url, onProgress, keep = false) {
   }
   return new Promise((res, rej) => gltf().load(url, res, e => { if (e.total) onProgress?.(e.loaded / e.total); }, rej));
 }
-/* A RETARGET THROUGH THE REST POSES, for a wearer whose bones rest differently from the donor's
-   (Cyanide's crew wears her clips this way in the game). Copying local rotations across only works
-   when both rigs rest alike; otherwise they come out turned sideways or folded. Here the donor's
-   clip is sampled, and each bone's WORLD rotation is carried over as a change from the donor's
-   rest to the wearer's rest: worldT = worldS * restS^-1 * restT, then back into the wearer's
-   local frame, parents first. Bones are matched by name with any mixamorig / namespace prefix off. */
-const bareName = n => n.replace(/^.*[:|]/, '').replace(/^mixamorig_?/i, '').toLowerCase();
-function retargetClip(model, donorScene, clip, fps = 30) {
-  const S = donorScene.clone(true), src = new Map(), out = [];
-  S.updateMatrixWorld(true); S.traverse(o => src.set(bareName(o.name), o));
-  model.updateMatrixWorld(true);
-  const bones = []; model.traverse(o => { if (o.isBone) bones.push(o); });
-  const rs = new Map(), rt = new Map(), fixed = new Map(), qs = new THREE.Quaternion();
-  for (const b of bones) {
-    const s = src.get(bareName(b.name));
-    if (s) { rs.set(b, s.getWorldQuaternion(new THREE.Quaternion()).invert()); rt.set(b, b.getWorldQuaternion(new THREE.Quaternion())); }
-    if (!b.parent?.isBone) fixed.set(b, b.parent ? b.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion());
-  }
-  const mixer = new THREE.AnimationMixer(S); mixer.clipAction(clip).play();
-  const n = Math.max(2, Math.round(clip.duration * fps) + 1), times = new Float32Array(n), vals = new Map(bones.map(b => [b, new Float32Array(n * 4)]));
-  const W = new Map(), P = new THREE.Quaternion(), L = new THREE.Quaternion();
-  for (let i = 0; i < n; i++) {
-    const t = times[i] = Math.min(clip.duration, i / fps); mixer.setTime(t); S.updateMatrixWorld(true);
-    for (const b of bones) {
-      P.copy(fixed.get(b) || W.get(b.parent));
-      const s = rt.has(b) && src.get(bareName(b.name));
-      const w = s ? s.getWorldQuaternion(qs).clone().multiply(rs.get(b)).multiply(rt.get(b)) : P.clone().multiply(b.quaternion);
-      W.set(b, w); L.copy(P).invert().multiply(w).toArray(vals.get(b), i * 4);
-    }
-  }
-  for (const b of bones) if (rt.has(b)) out.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, vals.get(b)));
-  return new THREE.AnimationClip(clip.name, clip.duration, out);
+/* A RETARGET THROUGH THE REST POSES -- Cyanide's own (jax repo, src/07_player.js retargetClips),
+   copied as is so a borrowed clip looks here the way it does in the game. Her crew wears her clips:
+   each limb bone's rest is first turned onto the donor's (an A-pose wearer on a T-pose donor would
+   otherwise sink its hands into its hips and fold its fingers), then the rest delta is carried
+   over; the spine chain can be turned back by `lean` degrees for a mesh modelled leaning. */
+function retargetClips(srcScene, anims, tgtScene, cache) {
+  const restW = sc => { sc.updateMatrixWorld(true); const qi = sc.getWorldQuaternion(new THREE.Quaternion()).invert(), m = new Map(); sc.traverse(o => { if (o.isBone || /^root$|mixamorig/.test(o.name)) m.set(o.name, { o, w: qi.clone().multiply(o.getWorldQuaternion(new THREE.Quaternion())) }); }); return m; };
+  const map = cache && cache.map || new Map(), id = new THREE.Quaternion(); if (cache && !cache.map) cache.map = map;
+  if (!map.size) { const S = restW(srcScene), T = restW(tgtScene);
+    // (build 647, PEACHES: her rig rests in an A-POSE, arms ~45 deg down, where CYANIDE's rests in a T): a rest-delta alone carries that offset into every clip
+    // (her hands sank into her hips). Each LIMB bone's rest is first turned onto the source's -- C: the turn taking the target bone's rest direction (bone ->
+    // child) onto the source's, in model space; a bone with no shared child (hand, foot, fingers) takes its parent's C; spine / neck / head / hips keep theirs.
+    // The target then reads as resting in the source's pose: Wt = Ws * Rs^-1 * (C * Rt). Identical rests (ROBOTHEAD) give C = identity.
+    const C = new Map(), LIMB = /(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot|ToeBase|Toe_End|Thumb\d|Index\d|Middle\d|Ring\d|Pinky\d)$/;
+    const wp = (M, o) => o.getWorldPosition(new THREE.Vector3()), walk = o => { const n = o.name, t = T.get(n), sb = S.get(n);
+      if (t && sb && LIMB.test(n)) { const kid = o.children.find(c => (c.isBone || /mixamorig/.test(c.name)) && S.has(c.name)); let c = null;
+        if (kid) { const dt = wp(T, kid).sub(wp(T, o)), ds = wp(S, S.get(kid.name).o).sub(wp(S, sb.o)); if (dt.lengthSq() > 1e-12 && ds.lengthSq() > 1e-12) c = new THREE.Quaternion().setFromUnitVectors(dt.normalize(), ds.normalize()); }
+        C.set(n, c || (o.parent && C.get(o.parent.name)) || id.clone()); }
+      for (const ch of o.children) walk(ch); };
+    walk(tgtScene);
+    // (build 735) a rig whose MESH leans (CYANIDE ULTRA: her modelled torso pitches 8.5 deg forward over her pelvis -- CYANIDE's leans back 7.5, PEACHES' 6.4, measured --
+    // so the same bone pose read 'leaning, weight on her front leg'): cache.lean (deg, def.leanFix) turns her spine / neck / head chain BACK as a rest correction, in every clip
+    if (cache && cache.lean) { const lq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -cache.lean * Math.PI / 180); for (const [n] of T) if (/(Spine|Spine1|Spine2|Neck|Head)$/.test(n)) C.set(n, lq.clone()); }
+    const vr = (n, w) => C.has(n) ? C.get(n).clone().multiply(w) : w.clone(); // the target's rest, as if posed like the source's
+    for (const [n, t] of T) { const s = S.get(n); if (!s || /^weapon_/.test(n)) continue; // (CYANIDE ROBE) weapon joints are never driven by a borrowed clip or stance: weaponJoints seats them (the aim reads the barrel off them)
+    const tp = T.get(t.o.parent && t.o.parent.name), sp = S.get(s.o.parent && s.o.parent.name);
+    // (build 662, ROACH: his hips hang straight off the Armature, no 'root' node -- the axis turn sits on the hips instead): a parent that is no bone still
+    // has a frame -- its model-space rotation -- so A is never left as the identity for a hips whose parents differ
+    const pw = (M, sc, o) => { const e = o.parent && M.get(o.parent.name); if (e) return e.w; sc.updateMatrixWorld(true); const qi = sc.getWorldQuaternion(new THREE.Quaternion()).invert(); return o.parent ? qi.multiply(o.parent.getWorldQuaternion(new THREE.Quaternion())) : new THREE.Quaternion(); };
+    const A = tp ? vr(t.o.parent.name, tp.w).invert().multiply(pw(S, srcScene, s.o)) : pw(T, tgtScene, t.o).invert().multiply(pw(S, srcScene, s.o)), B = s.w.clone().invert().multiply(vr(n, t.w));
+    map.set(n, { A, B, k: n.endsWith('Hips') ? t.o.position.length() / Math.max(1e-6, s.o.position.length()) : 0 }); } }
+  const q = new THREE.Quaternion();
+  return anims.map(c => { const tracks = [];
+    for (const tr of c.tracks) { const i = tr.name.lastIndexOf('.'), bn = tr.name.slice(0, i), prop = tr.name.slice(i + 1), M = map.get(bn); if (!M) continue;
+      if (prop === 'quaternion') { const v = new Float32Array(tr.values.length);
+        for (let j = 0; j < v.length; j += 4) { q.fromArray(tr.values, j); q.premultiply(M.A).multiply(M.B).normalize().toArray(v, j); }
+        tracks.push(new THREE.QuaternionKeyframeTrack(tr.name, tr.times.slice(), v)); }
+      else if (prop === 'position' && M.k) { const v = new Float32Array(tr.values.length), p = new THREE.Vector3(); // the hips' path: into the target parent's frame (A), scaled to its legs
+        for (let j = 0; j < v.length; j += 3) p.fromArray(tr.values, j).applyQuaternion(M.A).multiplyScalar(M.k).toArray(v, j); tracks.push(new THREE.VectorKeyframeTrack(tr.name, tr.times.slice(), v)); } }
+    return new THREE.AnimationClip(c.name, c.duration, tracks); });
 }
 
 async function borrowClips(model, url, pick = null, rtgt = false) {
   if (!donors.has(url)) donors.set(url, loadGLTF(url, null, true));
   const g = await donors.get(url), names = new Set(); model.traverse(o => names.add(o.name));
-  if (rtgt) return g.animations.filter(c => pick ? pick.includes(c.name) : BORROW.test(c.name)).map(c => retargetClip(model, g.scene, c)).filter(c => c.tracks.length);
+  if (rtgt) { const src = g.scene.clone(true), tgt = model.getObjectByName('face') || model; return retargetClips(src, g.animations.filter(c => pick ? pick.includes(c.name) : BORROW.test(c.name)), tgt, { lean: typeof rtgt === 'number' ? rtgt : 0 }).filter(c => c.tracks.length); }
   const hips = n => { let h = null; n.traverse(o => { if (!h && /Hips$/.test(o.name)) h = o; }); return h; };
   const hw = hips(model), hd = hips(g.scene);
   const fix = hw && hd ? hw.quaternion.clone().multiply(hd.quaternion.clone().invert()) : null;
