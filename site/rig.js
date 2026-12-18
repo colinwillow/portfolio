@@ -56,9 +56,44 @@ function loadGLTF(url, onProgress, keep = false) {
   }
   return new Promise((res, rej) => gltf().load(url, res, e => { if (e.total) onProgress?.(e.loaded / e.total); }, rej));
 }
-async function borrowClips(model, url, pick = null) {
+/* A RETARGET THROUGH THE REST POSES, for a wearer whose bones rest differently from the donor's
+   (Cyanide's crew wears her clips this way in the game). Copying local rotations across only works
+   when both rigs rest alike; otherwise they come out turned sideways or folded. Here the donor's
+   clip is sampled, and each bone's WORLD rotation is carried over as a change from the donor's
+   rest to the wearer's rest: worldT = worldS * restS^-1 * restT, then back into the wearer's
+   local frame, parents first. Bones are matched by name with any mixamorig / namespace prefix off. */
+const bareName = n => n.replace(/^.*[:|]/, '').replace(/^mixamorig_?/i, '').toLowerCase();
+function retargetClip(model, donorScene, clip, fps = 30) {
+  const S = donorScene.clone(true), src = new Map(), out = [];
+  S.updateMatrixWorld(true); S.traverse(o => src.set(bareName(o.name), o));
+  model.updateMatrixWorld(true);
+  const bones = []; model.traverse(o => { if (o.isBone) bones.push(o); });
+  const rs = new Map(), rt = new Map(), fixed = new Map(), qs = new THREE.Quaternion();
+  for (const b of bones) {
+    const s = src.get(bareName(b.name));
+    if (s) { rs.set(b, s.getWorldQuaternion(new THREE.Quaternion()).invert()); rt.set(b, b.getWorldQuaternion(new THREE.Quaternion())); }
+    if (!b.parent?.isBone) fixed.set(b, b.parent ? b.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion());
+  }
+  const mixer = new THREE.AnimationMixer(S); mixer.clipAction(clip).play();
+  const n = Math.max(2, Math.round(clip.duration * fps) + 1), times = new Float32Array(n), vals = new Map(bones.map(b => [b, new Float32Array(n * 4)]));
+  const W = new Map(), P = new THREE.Quaternion(), L = new THREE.Quaternion();
+  for (let i = 0; i < n; i++) {
+    const t = times[i] = Math.min(clip.duration, i / fps); mixer.setTime(t); S.updateMatrixWorld(true);
+    for (const b of bones) {
+      P.copy(fixed.get(b) || W.get(b.parent));
+      const s = rt.has(b) && src.get(bareName(b.name));
+      const w = s ? s.getWorldQuaternion(qs).clone().multiply(rs.get(b)).multiply(rt.get(b)) : P.clone().multiply(b.quaternion);
+      W.set(b, w); L.copy(P).invert().multiply(w).toArray(vals.get(b), i * 4);
+    }
+  }
+  for (const b of bones) if (rt.has(b)) out.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, vals.get(b)));
+  return new THREE.AnimationClip(clip.name, clip.duration, out);
+}
+
+async function borrowClips(model, url, pick = null, rtgt = false) {
   if (!donors.has(url)) donors.set(url, loadGLTF(url, null, true));
   const g = await donors.get(url), names = new Set(); model.traverse(o => names.add(o.name));
+  if (rtgt) return g.animations.filter(c => pick ? pick.includes(c.name) : BORROW.test(c.name)).map(c => retargetClip(model, g.scene, c)).filter(c => c.tracks.length);
   const hips = n => { let h = null; n.traverse(o => { if (!h && /Hips$/.test(o.name)) h = o; }); return h; };
   const hw = hips(model), hd = hips(g.scene);
   const fix = hw && hd ? hw.quaternion.clone().multiply(hd.quaternion.clone().invert()) : null;
@@ -129,7 +164,7 @@ export function armsOut(model, { out = 0, fwd = 0, bend = 0.5 } = {}) {
 }
 
 /** `borrow`: the exact clip names to take from `anim` (default: just an idle, a walk and a run) */
-export async function loadCharacter(url, onProgress, { anim = null, borrow = null, arms = null } = {}) {
+export async function loadCharacter(url, onProgress, { anim = null, borrow = null, arms = null, retarget = false } = {}) {
   const g = await loadGLTF(url, onProgress);
   const model = g.scene;
   let tris = 0, joints = 0;
@@ -146,7 +181,7 @@ export async function loadCharacter(url, onProgress, { anim = null, borrow = nul
     }
   });
   let clips = g.animations.filter(c => !RESIDUE.test(c.name) && c.tracks.length);
-  if (anim && !clips.some(c => /idle/i.test(c.name))) clips = [...await borrowClips(model, anim, borrow).catch(() => []), ...clips];
+  if (anim && !clips.some(c => /idle/i.test(c.name))) clips = [...await borrowClips(model, anim, borrow, retarget).catch(e => { console.warn('borrow', e); return []; }), ...clips];
   clips = clips.map(closeLoop);
   const mixer = new THREE.AnimationMixer(model);
   if (arms) {   // a pose correction laid over every clip: taken off before the mixer runs, put back after
