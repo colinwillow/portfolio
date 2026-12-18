@@ -172,7 +172,9 @@ function charPicker(root, { home = false } = {}) {
 }
 
 // one face: the same on the home shelf and the Characters page
-const charFace = it => link('characters', `<img src="site/shots/char-${esc(it.slug)}.webp" alt="${esc(it.title)}" loading="lazy">
+/* the portraits are re-rendered in place, so their URL carries a version or a phone keeps the old one: raise SHOTV when they change */
+const SHOTV = 2;
+const charFace = it => link('characters', `<img src="site/shots/char-${esc(it.slug)}.webp?v=${SHOTV}" alt="${esc(it.title)}" loading="lazy">
   <div class="tile-meta"><b>${esc(it.title)}</b><span>${it.clips} clips · ${(it.tris / 1000).toFixed(1)}k tris</span></div>`, 'figure').replace('<a ', `<a data-char="${esc(it.slug)}" `);
 // the faces, a row per game
 const charGroups = face => [...new Set(ASSETS.map(a => a.from))].map(g =>
