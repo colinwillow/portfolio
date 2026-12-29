@@ -51,15 +51,13 @@ function chunky(model, size) {
 }
 
 // ---- the outside of a car: graphite, a few drawn lines, and its name, across every folding panel --------
+const TAGS = new Map(), tagOf = key => { if (!TAGS.has(key)) TAGS.set(key, new Promise(k => { const i = new Image(); i.onload = () => k(i); i.onerror = () => k(null); i.src = abs(`site/tags/${key}.webp?v=1`); })); return TAGS.get(key); };   // the game's own title, repainted (tools/train/tags.py)
 function livery(car) {
-  const c = document.createElement('canvas'), W = c.width = 2048, H = c.height = Math.round(2048 * IN.high / car.L), g = c.getContext('2d'), sq = (x, y, s) => g.strokeRect(x - s / 2, y - s / 2, s, s);
-  
-  g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = 1.5; for (const [x, s] of [[W * 0.9, 1], [W * 0.1, -1]]) for (let i = 0; i < 22; i++) { g.save(); g.translate(x, H * 0.5); g.rotate(i * 0.075 * s); sq(0, 0, H * (0.12 + i * 0.075)); g.restore(); }   // the site's turning squares
-  g.fillStyle = car.acc; g.fillRect(0, H * 0.822, W, H * 0.009); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, H * 0.845, W, H * 0.003);
-  const t = car.name.toUpperCase(); let s = H * 0.40; const f = () => { g.font = `800 ${s}px "Inter Tight", system-ui, sans-serif`; try { g.letterSpacing = s * 0.02 + 'px'; } catch {} }; f(); const w0 = g.measureText(t).width; if (w0 > W * 0.62) { s *= W * 0.62 / w0; f(); }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eeece8'; g.fillText(t, W / 2, H * 0.47);
-  g.font = `500 ${H * 0.045}px "JetBrains Mono", ui-monospace, monospace`; try { g.letterSpacing = H * 0.01 + 'px'; } catch {} g.fillStyle = 'rgba(238,236,232,.55)'; g.fillText(`CAR ${String(CARS.indexOf(car) + 1).padStart(2, '0')}   /   ${car.cast.length} ABOARD`, W / 2, H * 0.735);
-  const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.NoColorSpace; x.anisotropy = 4; return x;
+  const c = document.createElement('canvas'), W = c.width = 2048, H = c.height = Math.round(2048 * IN.high / car.L), g = c.getContext('2d'), x = new THREE.CanvasTexture(c); x.colorSpace = THREE.NoColorSpace; x.anisotropy = 4;
+  g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 1.5; for (const [at, s] of [[W * 0.93, 1], [W * 0.07, -1]]) for (let i = 0; i < 22; i++) { const q = H * (0.12 + i * 0.075); g.save(); g.translate(at, H * 0.5); g.rotate(i * 0.075 * s); g.strokeRect(-q / 2, -q / 2, q, q); g.restore(); }   // the site's turning squares
+  g.fillStyle = car.acc; g.fillRect(0, H * 0.885, W, H * 0.009); g.font = `500 ${H * 0.045}px "JetBrains Mono", ui-monospace, monospace`; g.textAlign = 'center'; g.fillStyle = 'rgba(238,236,232,.5)'; for (const f of [0.17, 0.83]) g.fillText(`CAR ${String(CARS.indexOf(car) + 1).padStart(2, '0')}`, W * f, H * 0.955);
+  tagOf(car.key).then(i => { if (!i) return; const h = Math.min(H * 0.92, W * 0.62 * i.height / i.width), w = h * i.width / i.height; g.drawImage(i, (W - w) / 2, H * 0.44 - h / 2, w, h); x.needsUpdate = true; });
+  return x;
 }
 
 /* A MACHINE ARRIVES AS HUNDREDS OF LOOSE PARTS: poured together, one piece per paint, so it is drawn in one go */
@@ -240,7 +238,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   ui.innerHTML = `<div class="tr-name"></div><div class="tr-card"><button class="tr-x" aria-label="Back to the car">×</button><b></b><span></span><div class="tr-row"><button class="tr-prev" aria-label="Previous">‹</button><button class="tr-do">Show off</button><button class="tr-more">Look closer</button><button class="tr-next" aria-label="Next">›</button></div></div><div class="tr-tabs" role="tablist">${cars.map((c, i) => `<button role="tab" data-i="${i}" style="--b:${c.def.acc}"><i></i>${c.def.name}</button>`).join('')}</div>`;
   const $ = q => ui.querySelector(q), card = $('.tr-card'), nameEl = $('.tr-name');
   function tabs() { ui.querySelectorAll('[data-i]').forEach(b => { const on = +b.dataset.i === S.car; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) { const t = $('.tr-tabs'); t.scrollTo({ left: b.offsetLeft - t.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); } }); }
-  function label() { const c = cars[S.car]; if (!c) return; nameEl.classList.remove('in'); void nameEl.offsetWidth; nameEl.style.setProperty('--b', c.def.acc); nameEl.innerHTML = `<b>${c.def.name}</b><span>${c.def.sub ? c.def.sub : c.cast.length + ' aboard'}</span>`; nameEl.classList.add('in'); }
+  function label() { const c = cars[S.car]; if (!c) return; const d = c.def, said = S.car; nameEl.classList.remove('in'); tagOf(d.key).then(i => { if (S.car !== said) return; nameEl.style.setProperty('--b', d.acc); nameEl.innerHTML = `${i ? `<img src="${i.src}" alt="${esc(d.name)}" width="${i.width}" height="${i.height}">` : `<b>${esc(d.name)}</b>`}${d.sub ? `<span>${esc(d.sub)}</span>` : ''}`; void nameEl.offsetWidth; nameEl.classList.add('in'); }); }
   const esc = t => String(t).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
   function showCard() { const s = S.sel && find(S.sel); ui.classList.toggle('one', !!s); card.classList.toggle('on', !!s); if (!s) return; card.querySelector('b').textContent = s.c.title; card.querySelector('span').innerHTML = esc(s.c.notes?.[0] || s.c.from); $('.tr-do').textContent = s.asm || !s.c.clips ? 'Take it apart' : 'Show off'; }
   function select(slug, quiet) {
