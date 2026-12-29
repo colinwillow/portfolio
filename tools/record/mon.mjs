@@ -1,0 +1,4 @@
+import {open} from '../sn/srv.mjs'; import {pack} from './pack_rec.mjs'; import fs from 'fs'; const {p,close}=await open('assets.html?shot=1#monsters/nutcracker'); await p.waitForFunction(()=>window.READY,null,{timeout:40000}); await p.addScriptTag({path:'/tmp/claude-0/s/955146957699/scratchpad/sn/rec.js'});
+for(const id of process.argv.slice(2)){ const j=await p.evaluate(async id=>{const T=await import('three');await ASSETS.show('monsters',id);const A=ASSETS.A;let k=0;const st=dt=>A.step(dt,k+=dt),run=s=>{for(let t=0;t<s;t+=1/60)st(1/60)};A.setState('wake');run(5);A.setState('stand');run(1);const l=[];A.root.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)l.push(o)});
+ return REC(T,A.root,l,[['idle',4,()=>{A.setState('stand');run(1)},st,1],['walk',2,()=>{A.setState('walk');run(1.2)},st,1],['attack',2.4,()=>{A.setState('stand');run(.6);A.setState('attack')},st]])},id); await pack(j,'/home/user/portfolio/models/assets/sn_'+id+'.glb'); }
+await close();

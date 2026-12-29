@@ -17,7 +17,7 @@
 //     by itself if frames run long.
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=ae1a2db0';
-import { CARS, IN } from './train-cars.js?v=72f45695';
+import { CARS, IN } from './train-cars.js?v=4ec22b85';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
 import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=649c9437';
 
@@ -164,7 +164,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
 
   // ---- the people ----
   const LOCO = /walk|run|jog|sprint|strafe|idle|calm|^sit$|s_sit|stance|coast|crouch|cover|ledge|hang|swim|climb|driv|rifle|cinema|fall|land|lay|death|die|hit_|damage|getup|get_up|turn|enter|exit|air|pistol|draw/i;
-  const PARTY = /^(t_wave|t_happy|wave|waving|happy|d_\w+|hiphop|samba|silly|cheer|proud|meditate|cartwheel|kickflip|talk|nod|greet|bow|roar|flex|e_look|eat|look)/i;
+  const PARTY = /^(fist|no$|point|note|belly|laugh|greet|strut|give|swing|yawn|k_arg|k_point|k_ang|k_what|flip_open|attack$|t_wave|t_happy|wave|waving|happy|d_\w+|hiphop|samba|silly|cheer|proud|meditate|cartwheel|kickflip|talk|nod|greet|bow|roar|flex|e_look|eat|look)/i;
   async function ride(s) {                     // bring one aboard
     const a = s.c, sit = s.p.sit;
     try {

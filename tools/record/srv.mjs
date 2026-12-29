@@ -1,0 +1,5 @@
+import { createRequire } from 'module'; import http from 'http'; import { readFile } from 'fs/promises'; import { join, extname } from 'path';
+export async function open(page, root='/home/user/colinwillow/santa_sleighs'){ const pw=createRequire('/home/user/x.js')('playwright'),M={'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.json':'application/json','.wasm':'application/wasm'};
+const s=http.createServer(async(q,r)=>{try{const f=decodeURIComponent(new URL(q.url,'http://x').pathname),b=await readFile(join(root,f));r.writeHead(200,{'content-type':M[extname(f)]||'application/octet-stream'});r.end(b)}catch{r.writeHead(404);r.end()}});await new Promise(k=>s.listen(0,k));
+const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:400,height:400}});p.on('pageerror',e=>console.log('PE',e.message.slice(0,300)));p.on('console',m=>/error|warn/.test(m.type())&&!/Failed to load/.test(m.text())&&console.log('C',m.text().slice(0,200)));
+await p.goto(`http://127.0.0.1:${s.address().port}/${page}`);return {p,close:async()=>{await b.close();s.close()}}; }
