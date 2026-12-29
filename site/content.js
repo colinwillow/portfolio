@@ -72,7 +72,7 @@ export const PLAY = [
   { slug: 'shredworld', icon: 'shredworld', shot: 'shredworld', gallery: ['shredworld-key'], title: 'Shredworld', kind: 'Game', status: 'dev', thumb: 'shredworld',
     url: GH + 'city/', tags: ['three.js', 'mobile', 'open world'],
     blurb: 'Skate an open low-poly city. Board tricks, grinds, ladders, a jetpack, a blaster, the police, and a ship you can fly off a rooftop.' },
-  { video: 'silent-night-shift', trailer: 'silent-night-shift', slug: 'silent-night-shift', icon: 'santa-slays', shot: 'santa-slays', gallery: ['santa-slays-key', 'santa-slays-town'], aliases: ['santa-slays'], title: 'Silent Night Shift', kind: 'Game', status: 'dev', thumb: 'santa-slays',
+  { video: 'silent-night-shift', trailer: 'silent-night-shift', slug: 'silent-night-shift', icon: 'night-shift', shot: 'night-shift', gallery: ['night-shift-santa', 'night-shift-murray', 'night-shift-neighbor', 'night-shift-lights'], aliases: ['santa-slays'], title: 'Silent Night Shift', kind: 'Game', status: 'dev', thumb: 'night-shift',
     url: GH + 'santa_sleighs/', tags: ['three.js', 'flying'],
     blurb: 'Santa hates Christmas, and nobody is better at it. A washed-up, milk-drinking Santa on the night shift: sleigh, minigun, buff reindeer, and a neighbourhood that does not survive him.' },
   { slug: 'rollergirl', icon: 'rollergirl-2', shot: 'rollergirl', title: 'Rollergirl', kind: 'Game', status: 'dev',
