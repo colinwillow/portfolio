@@ -598,7 +598,7 @@ function warmVideo(it) { reelOf(it).slice(0, 2).forEach(warmClip); }
 const CASTWARM = { n: 0 };
 function warmCast(n = Infinity) {
   if (CASTWARM.n >= n) return; const from = CASTWARM.n; CASTWARM.n = n;
-  import('./train.js?v=150b0a9d').catch(() => {});
+  import('./train.js?v=d70a1b7d').catch(() => {});
   import('./rig.js?v=b9df0f9e').then(({ prefetchGLB }) => {
     for (const c of ABOARD.filter(a => a.from === CAST.game).slice(from, n)) { prefetchGLB(c.glb).catch(() => {}); if (c.anim) prefetchGLB(c.anim).catch(() => {}); }
   }).catch(() => {});
@@ -676,7 +676,7 @@ function backdrop(key) {
   WEAVE?.set(key);
   WEAVE?.visible(!own);
   if (own === 'lineup' && !LINEUP && !lineupLoading && GLORB.ready)
-    lineupLoading = import('./train.js?v=150b0a9d').then(m => {
+    lineupLoading = import('./train.js?v=d70a1b7d').then(m => {
       LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onPick: (slug, more) => {
         if (more) { const el = document.createElement('a'); el.href = 'characters/' + slug; el.dataset.link = ''; document.body.appendChild(el); el.click(); el.remove(); return; }
         CHARPICK.want = slug; CHARPICK.show?.(slug); } });

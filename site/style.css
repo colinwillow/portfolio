@@ -1008,9 +1008,10 @@ canvas.train:active { cursor: grabbing; }
 .train-ui.off { opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s .5s; }
 .train-ui button { font: inherit; color: inherit; border: 0; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .train-ui button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.tr-name { position: absolute; left: clamp(26px, 5vw, 64px); top: 76px; text-shadow: 0 2px 14px rgba(10, 4, 24, .55); }
-.tr-name b { display: block; font-weight: 900; font-size: clamp(30px, 8.4vw, 64px); line-height: .95; letter-spacing: -.02em; text-transform: uppercase; transform: skewX(-8deg); color: var(--b, #fff); max-width: 9em; text-wrap: balance; }
-.tr-name span { display: block; margin-top: 7px; font: 600 12px/1 var(--mono, ui-monospace, monospace); letter-spacing: .06em; }
+.tr-name { position: absolute; left: clamp(26px, 5vw, 64px); top: 76px; text-shadow: 0 1px 18px rgba(0, 0, 0, .8); }
+.tr-name b { display: block; font-weight: 800; font-size: clamp(30px, 8vw, 60px); line-height: .96; letter-spacing: -.035em; color: #eeece8; max-width: 9em; text-wrap: balance; }
+.tr-name span { display: flex; align-items: center; gap: 9px; margin-top: 11px; font: 500 12px/1 var(--mono, ui-monospace, monospace); color: #b9b6af; }
+.tr-name span::before { content: ''; width: 22px; height: 2px; background: var(--b); }
 .tr-name.in b { animation: tr-in .7s cubic-bezier(.2, 1.3, .4, 1) both; } .tr-name.in span { animation: tr-in .7s .12s cubic-bezier(.2, 1.3, .4, 1) both; }
 @keyframes tr-in { from { opacity: 0; translate: -40px 0; } }
 .train-ui.one .tr-name, .train-ui.one .tr-tabs { opacity: 0; pointer-events: none; }
@@ -1018,20 +1019,20 @@ canvas.train:active { cursor: grabbing; }
 .tr-tabs { position: absolute; left: 0; right: 0; bottom: 24px; display: flex; gap: 8px; padding: 8px clamp(26px, 5vw, 64px); overflow-x: auto; scrollbar-width: none; pointer-events: auto; overscroll-behavior-x: contain; }
 .tr-tabs::-webkit-scrollbar { display: none; }
 .tr-tabs button:first-child { margin-left: auto; } .tr-tabs button:last-child { margin-right: auto; }
-.tr-tabs button { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 15px 0 11px; border-radius: 9px; background: rgba(18, 9, 34, .78); font-weight: 700; font-size: 14px; white-space: nowrap; transition: background .25s, color .25s, translate .25s; }
-.tr-tabs i { width: 20px; height: 13px; border-radius: 3px 3px 1px 1px; background: var(--a); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .35), inset 0 3px 0 var(--b); }
-.tr-tabs button.on { background: var(--b); color: #160b26; translate: 0 -3px; }
-.tr-card { position: absolute; left: 50%; bottom: 30px; width: min(440px, calc(100% - 48px)); translate: -50% 30px; opacity: 0; visibility: hidden; padding: 15px 16px 14px; border-radius: 14px; background: rgba(18, 9, 34, .86); transition: translate .45s cubic-bezier(.2, 1.3, .4, 1), opacity .25s, visibility 0s .3s; }
+.tr-tabs button { flex: none; display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 15px 0 13px; border-radius: 10px; background: linear-gradient(#26262a, #18181b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 3px 10px rgba(0, 0, 0, .5); color: #c9c6c0; font-weight: 600; font-size: 14px; white-space: nowrap; transition: background .25s, color .25s, translate .25s; }
+.tr-tabs i { width: 3px; height: 15px; border-radius: 2px; background: var(--b); opacity: .75; }
+.tr-tabs button.on { background: linear-gradient(#f3f1ec, #d5d2cb); color: #141415; translate: 0 -3px; }
+.tr-card { position: absolute; left: 50%; bottom: 30px; width: min(440px, calc(100% - 48px)); translate: -50% 30px; opacity: 0; visibility: hidden; padding: 15px 16px 14px; border-radius: 14px; background: linear-gradient(rgba(36, 36, 40, .96), rgba(20, 20, 22, .96)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 14px 40px rgba(0, 0, 0, .55); transition: translate .45s cubic-bezier(.2, 1.3, .4, 1), opacity .25s, visibility 0s .3s; }
 .tr-card.on { translate: -50% 0; opacity: 1; visibility: visible; transition-delay: 0s; }
 .tr-card:not(.on) button { pointer-events: none; }
 .tr-card b { display: block; font-size: 25px; font-weight: 900; line-height: 1.05; letter-spacing: -.01em; padding-right: 44px; }
-.tr-card span { display: block; margin: 5px 44px 12px 0; font-size: 14.5px; line-height: 1.35; color: #ddd2ee; }
-.tr-row { display: flex; gap: 8px; } .tr-row button { height: 44px; border-radius: 9px; background: #3a2660; font-weight: 700; font-size: 14.5px; }
-.tr-prev, .tr-next { flex: 0 0 44px; font-size: 22px !important; } .tr-do, .tr-more { flex: 1; } .tr-row .tr-do { background: #ffd24d; color: #1c0f2e; }
+.tr-card span { display: block; margin: 5px 44px 12px 0; font-size: 14.5px; line-height: 1.35; color: #b9b6af; }
+.tr-row { display: flex; gap: 8px; } .tr-row button { height: 44px; border-radius: 9px; background: linear-gradient(#3a3a3f, #2b2b2f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); font-weight: 700; font-size: 14.5px; }
+.tr-prev, .tr-next { flex: 0 0 44px; font-size: 22px !important; } .tr-do, .tr-more { flex: 1; } .tr-row .tr-do { background: linear-gradient(#f3f1ec, #d5d2cb); color: #141415; }
 .tr-x { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; background: none; font-size: 26px; line-height: 1; }
 .train-ui.low .tr-tabs { bottom: 14px; } .train-ui.low .tr-name { top: 58px; } .train-ui.low .tr-name b { font-size: 26px; } .train-ui.low .tr-card { bottom: 16px; }
 @media (prefers-reduced-motion: reduce) { .tr-name.in b, .tr-name.in span { animation: none; } .tr-card { transition: none; } }
 .tr-row button { white-space: nowrap; }
-body.train-on #hud .logo { --logo-c: #fff; --logo-o: #ffd24d; color: #fff; filter: drop-shadow(0 1px 6px rgba(10, 4, 24, .7)); }
+body.train-on #hud .logo { --logo-c: #fff; --logo-o: #fff; color: #fff; filter: drop-shadow(0 1px 6px rgba(0, 0, 0, .7)); }
 .trailer { display: block; width: 100%; max-width: 960px; aspect-ratio: 16 / 9; margin: 22px 0; border-radius: 14px; background: #120a20; }
 .trailer.tall { aspect-ratio: 9 / 16; max-width: 420px; max-height: 82svh; margin-inline: auto; }
