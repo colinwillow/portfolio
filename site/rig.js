@@ -172,7 +172,7 @@ export function armsOut(model, { out = 0, fwd = 0, bend = 0.5 } = {}) {
 }
 
 /** `borrow`: the exact clip names to take from `anim` (default: just an idle, a walk and a run) */
-export async function loadCharacter(url, onProgress, { anim = null, borrow = null, arms = null, retarget = false } = {}) {
+export async function loadCharacter(url, onProgress, { anim = null, borrow = null, arms = null, retarget = false, extra = null } = {}) {
   const g = await loadGLTF(url, onProgress);
   const model = g.scene;
   let tris = 0, joints = 0;
@@ -190,6 +190,8 @@ export async function loadCharacter(url, onProgress, { anim = null, borrow = nul
   });
   let clips = g.animations.filter(c => !RESIDUE.test(c.name) && c.tracks.length);
   if (anim && !clips.some(c => /idle/i.test(c.name))) clips = [...await borrowClips(model, anim, borrow, retarget).catch(e => { console.warn('borrow', e); return []; }), ...clips];
+  // a few more from a second file (sitting down, a dance), always turned onto this rig through the rest poses
+  if (extra) clips = [...clips, ...await borrowClips(model, extra.url, extra.pick, true).catch(e => { console.warn('extra', e); return []; })];
   clips = clips.map(closeLoop);
   const mixer = new THREE.AnimationMixer(model);
   if (arms) {   // a pose correction laid over every clip: taken off before the mixer runs, put back after
