@@ -1,0 +1,15 @@
+SOUNDS OF THE STATION. All taken over from Colin's own games (Cyanide, Korajin, Silent Night Shift), trimmed and levelled. Everything below is CC0 / public domain.
+tick, tap      "RPG Sound Pack", https://opengameart.org/content/rpg-sound-pack ; Kenney "Impact Sounds", https://kenney.nl/assets/impact-sounds
+latch, clack   "100 CC0 metal and wood SFX" (rubberduck), OpenGameArt ; Kenney "Impact Sounds"
+door           "Elevator door" (PagDev), https://opengameart.org/content/elevatordoor
+hum            "Electronic device loop" (qubodup), "Generator loop" (YCbCr), OpenGameArt
+brake          "Scrapes", https://opengameart.org/content/scrapes
+chime          "Bell dings/chimes", https://opengameart.org/content/bell-dingschimes
+drop           "Water drops" (CeoxBlackj), https://opengameart.org/content/water-drops
+air            "Storm Arwen 2022" (Tsorthan Grove), https://opengameart.org/content/storm-arwen-2022
+tube           "Fluorescent lightbulb hum buzz (Extended)" (Developer_Jake), https://freesound.org/s/638895/
+step           Kenney "Impact Sounds" (footstep_concrete)
+thump          "37 hits/punches" (independent.nu), https://opengameart.org/content/37-hitspunches
+servo          Kenney "Sci-Fi Sounds" and "Click Clips", OpenGameArt
+switch, whoosh Colin's own games
+THEMES: each game's own song, by Colin Willow.

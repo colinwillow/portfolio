@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, play } from './rig.js?v=ae1a2db0';
 import { paint } from './ink.js?v=66f95e0c';
 import { paintMouth, canon } from './colin.js?v=d5e4b62c';
+import { snd } from './sound.js?v=398c62fc';
 import { IN } from './train-cars.js?v=b9ed791e';
 
 const abs = u => new URL('../' + u, import.meta.url).href, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -73,21 +74,21 @@ export function visitor(scene, jaw) {
     /** want: { key, x, look } while there is somewhere to be, null to leave */
     step(dt, want) {
       if (want) load(); if (!ch) return;
-      if (!want || (X.at !== want.key && X.mode !== 'away')) { if (X.mode === 'here' || X.mode === 'land') { X.mode = 'leave'; X.vy = 6.4; set('up'); } }
-      if (X.mode === 'away') { if (!want || (X.wait -= dt) > 0) { G.visible = H.visible = false; if (ball) ball.visible = false; return; } X.at = want.key; dress(want.key); X.x = want.x; X.y = 4.3; X.vy = -1; X.yaw = 0; X.mode = 'fall'; set('down'); }
+      if (!want || (X.at !== want.key && X.mode !== 'away')) { if (X.mode === 'here' || X.mode === 'land') { X.mode = 'leave'; X.vy = 6.4; set('up'); snd.play('whoosh', .16, 1.1, 0, 0, .4); } }
+      if (X.mode === 'away') { if (!want || (X.wait -= dt) > 0) { G.visible = H.visible = false; if (ball) ball.visible = false; return; } X.at = want.key; dress(want.key); X.x = want.x; X.y = 4.3; X.vy = -1; X.yaw = 0; X.mode = 'fall'; set('down'); snd.play('door', .14, 1.3, 0, 0, .6); snd.play('whoosh', .14, .8, 0, .1, .4); }
       G.visible = H.visible = true;
-      if (X.mode === 'fall') { X.vy -= 13 * dt; X.y += X.vy * dt; if (X.y <= 0) { X.y = 0; X.mode = 'land'; X.t = C.roll ? C.roll.duration * .9 : .1; X.sq = -.9; set('roll', { once: true }); } }
+      if (X.mode === 'fall') { X.vy -= 13 * dt; X.y += X.vy * dt; if (X.y <= 0) { X.y = 0; X.mode = 'land'; X.t = C.roll ? C.roll.duration * .9 : .1; X.sq = -.9; set('roll', { once: true }); snd.play('thump', .34, .85, 0, 0, .5); snd.play('thump', .14, 1.2, 0, .28, .4); } }
       else if (X.mode === 'land') { if ((X.t -= dt) <= 0) { X.mode = 'here'; X.act = 0; set('idle'); api.wave(); } }
       else if (X.mode === 'leave') { X.vy -= 3 * dt; X.y += X.vy * dt; if (X.y > 4.6) { X.mode = 'away'; X.wait = .75; X.at = null; } }
       else {
         const d = want.x - X.x, far = Math.abs(d) > (now === 'walk' ? .04 : .45); if (X.act > 0) X.act -= dt;
-        if (far) { X.act = 0; const v = clamp(Math.abs(d) * 1.6, 1.15, 3.2); X.x += Math.sign(d) * Math.min(Math.abs(d), v * dt); set('walk'); ch.mixer.timeScale = v / 1.25; X.yaw = damp(X.yaw, Math.sign(d) * Math.PI / 2, 10, dt); }
+        if (far) { X.act = 0; const v = clamp(Math.abs(d) * 1.6, 1.15, 3.2); X.x += Math.sign(d) * Math.min(Math.abs(d), v * dt); if ((X.foot = (X.foot || 0) + v * dt) > .62) { X.foot = 0; snd.step(0, .20); } set('walk'); ch.mixer.timeScale = v / 1.25; X.yaw = damp(X.yaw, Math.sign(d) * Math.PI / 2, 10, dt); }
         else { ch.mixer.timeScale = 1; if (!(X.act > 0)) set('idle'); X.yaw = damp(X.yaw, X.talk ? 0 : want.look || 0, 6, dt); }
       }
       if (X.mode !== 'here') ch.mixer.timeScale = 1; ch.mixer.update(dt); X.sq = damp(X.sq || 0, 0, 7, dt); const z = IN.depth + .95; G.position.set(X.x, .035 + Math.max(0, X.y), z); G.rotation.y = X.yaw; G.scale.set(1 - X.sq * .12, 1 + X.sq * .16, 1 - X.sq * .12);
       const j = X.talk ? jaw() : 0; if ((blink -= dt) < -.13) blink = 2 + Math.random() * 3.5; for (const [I, m] of face) { const J = m.get('jawopen'); if (J != null) I[J] = damp(I[J], j * .75, 26, dt); for (const n of ['eyeblinkl', 'eyeblinkr']) if (m.has(n)) I[m.get(n)] = blink < 0 ? 1 : 0; }
       G.updateMatrixWorld(true); head.getWorldQuaternion(q).multiply(rest); H.quaternion.copy(q); head.getWorldPosition(p); H.position.set(0, lift, X.back || 0).applyQuaternion(q).add(p); H.scale.setScalar(R);
-      if (ball) { ball.visible = X.key === 'goal-hogs' && X.mode === 'here'; if (ball.visible) { X.bt = (X.bt || 0) + dt; const u = X.bt / .72 % 1, idle = now === 'idle'; ball.position.set(X.x + .30 + (idle ? 0 : .12), idle ? .30 + 4 * u * (1 - u) * .62 : damp(ball.position.y, .16, 8, dt), z + .30); if (idle) ball.rotation.x -= dt * 5; } }
+      if (ball) { ball.visible = X.key === 'goal-hogs' && X.mode === 'here'; if (ball.visible) { const b0 = X.bt || 0; X.bt = b0 + dt; const u = X.bt / .72 % 1, idle = now === 'idle'; if (idle && Math.floor(X.bt / .72) !== Math.floor(b0 / .72)) snd.play('thump', .07, 1.7, 0, 0, .3); ball.position.set(X.x + .30 + (idle ? 0 : .12), idle ? .30 + 4 * u * (1 - u) * .62 : damp(ball.position.y, .16, 8, dt), z + .30); if (idle) ball.rotation.x -= dt * 5; } }
     },
     talk(v) { X.talk = v; },
   };

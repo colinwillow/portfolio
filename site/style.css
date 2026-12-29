@@ -1132,3 +1132,47 @@ body.station-stage .stage-frame, body.station-stage .about-floor { display: none
 .tr-ask button { flex: 0 0 46px; height: 46px; border-radius: 9px; background: linear-gradient(#3a3a3f, #2b2b2f); display: grid; place-items: center; font-size: 20px; font-weight: 700; } .tr-ask svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .tr-card[data-talk=listening] .tr-mic { background: linear-gradient(#f3f1ec, #d5d2cb); color: #141415; animation: hear 1.4s ease-in-out infinite; } @keyframes hear { 50% { box-shadow: 0 0 0 7px rgba(236, 228, 208, .16); } }
 @media (prefers-reduced-motion: reduce) { .tr-card[data-talk=listening] .tr-mic { animation: none; } }
+
+/* =====================================================================================
+   WHITE GLASS. Every control on the site is a cut-corner pane: clear with a thin white edge,
+   and solid white for the one thing to press. No colour of its own: the games bring that.
+   ===================================================================================== */
+:root { --gl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M12 1H63V52L52 63H1V12Z' fill='rgba(244,246,247,.10)' stroke='rgba(244,246,247,.42)' stroke-width='1.5'/%3E%3Cpath d='M1 7V1H7M57 63H63V57' fill='none' stroke='rgba(244,246,247,.26)' stroke-width='1.5'/%3E%3C/svg%3E"); --gl-q: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M12 1H63V52L52 63H1V12Z' fill='rgba(244,246,247,.055)' stroke='rgba(244,246,247,.20)' stroke-width='1.5'/%3E%3C/svg%3E"); --gl-lit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M12 1H63V52L52 63H1V12Z' fill='rgba(244,246,247,.26)' stroke='rgba(244,246,247,.95)' stroke-width='1.5'/%3E%3Cpath d='M1 7V1H7M57 63H63V57' fill='none' stroke='rgba(244,246,247,.8)' stroke-width='1.5'/%3E%3C/svg%3E"); --gl-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M12 1H63V52L52 63H1V12Z' fill='rgba(244,246,247,.94)' stroke='rgba(255,255,255,1)' stroke-width='1.5'/%3E%3Cpath d='M1 7V1H7M57 63H63V57' fill='none' stroke='rgba(244,246,247,.6)' stroke-width='1.5'/%3E%3C/svg%3E");
+  --cut: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); --white: #f4f6f7; --dark: #14171a; }
+.plate, .btn, .tr-tabs button, .tr-row button, .tr-ask button, .intro-enter .ie-body, #games-sign, .cinema button { position: relative; border: 0; border-radius: 0; box-shadow: none; background: none; color: var(--white); isolation: isolate; }
+.plate::before, .btn::before, .tr-tabs button::before, .tr-row button::before, .tr-ask button::before, #games-sign::before, .ie-body::before, .cinema button::before, .tr-card::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 18px solid transparent; border-image: var(--pane, var(--gl)) 18 fill / 18px; pointer-events: none; transition: filter .15s; }
+.plate, .btn, .tr-row button { font-weight: 600; } .btn { min-height: 44px; }
+.plate:active, .btn:active, .tr-row button:active, #games-sign:active { --pane: var(--gl-lit); transform: scale(.97); box-shadow: none; }
+@media (hover: hover) { .plate:hover, .btn:hover, .tr-tabs button:hover, .tr-row button:hover, #games-sign:hover { --pane: var(--gl-lit); } }
+.plate.hot, .btn.accent, .tr-card .tr-row .tr-do, .tr-card.can .tr-row .tr-talk, .tr-tabs button.on { --pane: var(--gl-on) !important; background: none; color: var(--dark); box-shadow: none; }
+.tr-card.can .tr-row .tr-do { --pane: var(--gl) !important; background: none; color: var(--white); }
+.tr-tabs button { background: none; box-shadow: none; padding: 0 17px 0 15px; } .tr-tabs { gap: 6px; }
+.tr-ask button { background: none; } .tr-ask input { border-radius: 0; background: rgba(10, 12, 14, .5); box-shadow: inset 0 0 0 1px rgba(244, 246, 247, .3); color: var(--white); } .tr-ask input:focus { box-shadow: inset 0 0 0 1px #fff; }
+.tr-card[data-talk=listening] .tr-mic { --pane: var(--gl-on); background: none; color: var(--dark); animation: hear-g 1.4s ease-in-out infinite; } @keyframes hear-g { 50% { filter: drop-shadow(0 0 9px rgba(255, 255, 255, .75)); } }
+.tr-card { border-radius: 0; background: rgba(30, 35, 39, .58); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); clip-path: var(--cut); box-shadow: none; isolation: isolate; --pane: var(--gl); } .tr-card::before { z-index: -1; } .tr-card span { color: #cdd1d2; }
+.tr-card button { --pane: var(--gl); } .tr-card .tr-x { color: var(--white); }
+.cinema button { background: none; display: grid; place-items: center; position: absolute; }
+
+/* the bar of sections: one strip of glass, and the lit key is the white one */
+body #deck { border-radius: 0; background: linear-gradient(180deg, rgba(244, 246, 247, .13), rgba(244, 246, 247, .05)), #15191b; border-top: 1px solid rgba(244, 246, 247, .34); box-shadow: 0 14px 30px -14px #000; }
+.key { background: none; border-radius: 0; box-shadow: none; isolation: isolate; } .key::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 18px solid transparent; border-image: var(--gl-q) 18 fill / 18px; }
+.key::after { display: none; } .key.art .glyph { background: rgba(244, 246, 247, .74); } @media (hover: hover) { .key:hover::before { border-image-source: var(--gl); } }
+.key.in::before { border-image-source: var(--gl-on); } .key.art.in .glyph { background: var(--dark); } .key.down::before { border-image-source: var(--gl-lit); }
+.tool, .tool.swatch { border: 0; border-radius: 0; clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); color: var(--white); background: linear-gradient(rgba(244, 246, 247, .16), rgba(244, 246, 247, .16)), rgba(16, 19, 21, .5); box-shadow: inset 0 0 0 1px rgba(244, 246, 247, .3); }
+.tool.swatch { background: var(--accent); box-shadow: inset 0 0 0 9px rgba(24, 28, 30, .94), inset 0 0 0 10px rgba(244, 246, 247, .3); } #sound[aria-pressed=false] { opacity: .5; }
+
+/* the way on, from the platform: a small pane under his feet */
+#games-sign { width: auto; min-width: 0; height: 46px; padding: 0 18px 0 20px; bottom: calc(100% + 16px); align-items: center; gap: 10px; font: 600 16px/1 var(--ui); letter-spacing: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); background: none; }
+body.at-home.station #games-sign { display: flex; position: absolute; } #games-sign svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: ie-nudge 1.8s ease-in-out infinite; }
+
+/* THE WAY IN is the same platform, before the lamps are on. The page under it is really there. */
+#intro { background: var(--bg); transition: none; }
+#intro::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0b0d0e var(--lift, 0px), rgba(11, 13, 14, .30) calc(var(--lift, 0px) + 24svh), rgba(11, 13, 14, .05) 48svh, rgba(11, 13, 14, .5) 80svh, #0b0d0e 100svh); }
+body.intro-dark #glorb { overflow: visible; clip-path: none; } #sound[aria-pressed=true] { color: var(--white); }
+#intro.seen { background: transparent; animation: come-up 1.6s ease-out; } @keyframes come-up { from { background-color: #0b0d0e; } to { background-color: transparent; } }
+body.intro-dark { background: #0b0d0e; } #hud, #deck, #view, #hero { transition: opacity .8s; } body.intro-dark #hud, body.intro-dark #deck, body.intro-dark #view, body.intro-dark #hero { opacity: 0; }
+body.intro-dark #home-stage { opacity: 0; transition: none; }
+.intro-role { color: rgba(244, 246, 247, .72) !important; } .intro-word { filter: drop-shadow(0 2px 14px rgba(0, 0, 0, .9)); }
+.ie-body { width: 168px; height: 52px; overflow: visible; box-shadow: none; animation: none; --pane: var(--gl-on); } .ie-ring { display: none; } .ie-face { background: none !important; color: var(--dark); font: 700 17px/1 var(--ui); letter-spacing: 0; text-transform: none; padding: 0; } .ie-arrow { stroke: var(--dark); }
+.ie-body::before { animation: ie-lamp 3.4s ease-in-out infinite; } @keyframes ie-lamp { 50% { filter: drop-shadow(0 0 16px rgba(255, 236, 200, .55)); } }
+.ie-shard { border-color: #fff; border-radius: 0; } .ie-wave { border-color: rgba(255, 255, 255, .8); }

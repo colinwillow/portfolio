@@ -1,4 +1,5 @@
 import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=205b089b';
+import { snd } from './sound.js?v=398c62fc';
 import { onAccent, nextPreset, randomAccent, initTheme, setTheme, sectionColours } from './palette.js?v=f4fae9eb';
 
 const BASE = window.BASE || '/';
@@ -204,7 +205,7 @@ document.addEventListener('click', e => {
   const el = document.createElement('div'); el.className = 'cinema'; el.innerHTML = `<video src="${at}.mp4" poster="${at}.jpg" controls autoplay playsinline></video><button aria-label="Close">×</button>`; const v = el.querySelector('video');
   // turn the phone and it carries on from the same moment in the other shape (both cuts run to the same clock)
   const turn = () => { const n = src(); if (n === at) return; at = n; const t = v.currentTime, on = !v.paused; v.poster = ''; v.src = n + '.mp4'; v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(t, (v.duration || t) - 0.1); if (on) v.play().catch(() => {}); }, { once: true }); };
-  const was = music.playing; if (was) music.el.pause(); const shut = () => { el.remove(); removeEventListener('keydown', key); removeEventListener('resize', turn); if (was) music.play(); }, key = k => k.key === 'Escape' && shut(); addEventListener('keydown', key); addEventListener('resize', turn);
+  const was = music.playing, bed = music.bed && music.going; if (was || bed) music.el.pause(); snd.hush(true); const shut = () => { snd.hush(was); if (bed) air(); el.remove(); removeEventListener('keydown', key); removeEventListener('resize', turn); if (was) music.play(); }, key = k => k.key === 'Escape' && shut(); addEventListener('keydown', key); addEventListener('resize', turn);
   el.onclick = k => { if (k.target.tagName !== 'VIDEO') shut(); }; document.body.appendChild(el); v.play().catch(() => {});
 }, true);
 const KEYART = { play: 2.913, assets: 3.038, motion: 2.923, web: 2.625, scripts: 2.971, studios: 2.962, writing: 3.24,
@@ -589,6 +590,7 @@ const carOf = slug => { const g = gameOf(slug)?.slug; return Object.keys(CARS_OF
 const carHere = () => { const r = route(); return r[0] === 'play' ? (r[1] ? carOf(r[1]) : 'korajin') : r[0] === 'characters' ? (r[1] ? null : 'korajin') : null; };
 const OWN_BACKDROP = { scripts: 'rain' };
 let LINEUP = null, lineupLoading = null;
+const DARK = { on: false, lit: false };   // the way in: the platform with its lamps off, until Enter
 window.cw = { get colin() { return colin; }, get GLORB() { return GLORB; }, get secTitle() { return secTitle; }, get LINEUP() { return LINEUP; }, get WEAVE() { return WEAVE; }, get RAIN() { return RAIN; } };   // console handles
 const CHARPICK = { show: null, want: null };
 // ONE GAME'S CAST AT A TIME on the stage: picking someone from another game sends this lot
@@ -639,7 +641,7 @@ function warmVideo(it) { reelOf(it).slice(0, 2).forEach(warmClip); }
 const CASTWARM = { n: 0 };
 function warmCast(n = Infinity) {
   if (CASTWARM.n >= n) return; const from = CASTWARM.n; CASTWARM.n = n;
-  import('./train.js?v=97a920c9').catch(() => {});
+  import('./train.js?v=7d22fa2f').catch(() => {});
   import('./rig.js?v=ae1a2db0').then(({ prefetchGLB }) => {
     for (const c of ABOARD.filter(a => a.from === CAST.game).slice(from, n)) { prefetchGLB(c.glb).catch(() => {}); if (c.anim) prefetchGLB(c.anim).catch(() => {}); }
   }).catch(() => {});
@@ -717,16 +719,16 @@ function backdrop(key) {
   WEAVE?.set(key);
   WEAVE?.visible(!own && !ride);
   if (!LINEUP && !lineupLoading && GLORB.ready)
-    lineupLoading = import('./train.js?v=97a920c9').then(m => {
-      LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onCar: def => sheetFor(def.key), onPick: (slug, more) => {
+    lineupLoading = import('./train.js?v=7d22fa2f').then(m => {
+      LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onCar: def => { sheetFor(def.key); air(); }, onPick: (slug, more) => {
         if (more) { const el = document.createElement('a'); el.href = 'characters/' + slug; el.dataset.link = ''; document.body.appendChild(el); el.click(); el.remove(); return; }
         CHARPICK.want = slug; CHARPICK.show?.(slug); } });
-      backdrop(current()); setTimeout(() => LINEUP.warm(), 2500); });
+      if (DARK.on) { LINEUP.lights(false); LINEUP.deep(Math.max(0, Math.ceil(innerHeight - innerHeight * .7 + 4))); } backdrop(current()); if (DARK.lit) LINEUP.lights(true); if (DARK.on) setTimeout(() => document.getElementById('intro')?.classList.add('seen'), 350); setTimeout(() => LINEUP.warm(), 2500); });
   if (LINEUP) {
     const here = !own;
     if (ride) { const from = LINEUP.home; if (!LINEUP._S.on && !from) LINEUP.toKey(ride, true); else if (from || (route()[1] && !CARS_OF[LINEUP.key]?.includes(gameOf(route()[1])?.slug))) LINEUP.toKey(ride); }
     else LINEUP.atHome(true);
-    LINEUP.visible(here); document.body.classList.toggle('station', here && !ride && !stage); document.body.classList.toggle('station-stage', here && stage);
+    LINEUP.visible(here); document.body.classList.toggle('station', here && !ride && !stage); document.body.classList.toggle('station-stage', here && stage); air();
     if (ride && CHARPICK.want) LINEUP.focus(CHARPICK.want);
   }
   if (own === 'rain' && !RAIN && !rainLoading && GLORB.ready)
@@ -1053,7 +1055,7 @@ function latch(key, show = true, press = false) {
     if (r.left < d.left + 20 || r.right > d.right - 20) deck.scrollBy({ left: r.left - d.left - d.width / 2 + r.width / 2, behavior: 'smooth' }); }
 }
 // THE WAY IN: one big sign on the platform. It is also where the train is.
-{ const a = Object.assign(document.createElement('a'), { href: 'play', id: 'games-sign' }); a.dataset.link = ''; a.innerHTML = '<img src="site/tags/games.webp?v=1" alt="Games"><i aria-hidden="true"></i>'; $('#deck').appendChild(a); }
+{ const a = Object.assign(document.createElement('a'), { href: 'play', id: 'games-sign' }); a.dataset.link = ''; a.innerHTML = '<span>Games</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg>'; $('#deck').appendChild(a); }
 deck.addEventListener('pointerdown', e => { const k = e.target.closest('.key'); if (k) k.classList.add('down'); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => deck.addEventListener(ev, () => deck.querySelectorAll('.key.down').forEach(k => k.classList.remove('down'))));
 deck.addEventListener('click', e => {
@@ -1097,10 +1099,12 @@ const music = {
   init() {
     if (this.el) return;
     this.el = new Audio(); this.el.crossOrigin = 'anonymous'; this.el.preload = 'none';
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.ctx = snd.ac || new (window.AudioContext || window.webkitAudioContext)();
     const src = this.ctx.createMediaElementSource(this.el);
     this.an = this.ctx.createAnalyser(); this.an.fftSize = 256; this.buf = new Uint8Array(this.an.frequencyBinCount);
-    src.connect(this.an); this.an.connect(this.ctx.destination);
+    src.connect(this.an);
+    // chosen by hand it is the song; under the platform it is the same song heard through the tunnel
+    this.lp = this.ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.vol = this.ctx.createGain(); this.an.connect(this.lp); this.lp.connect(this.vol); this.vol.connect(snd.out || this.ctx.destination); this.tone();
     // Glorb reads the song through his own analysis, which is built for a 2048 FFT
     this.an2 = this.ctx.createAnalyser(); this.an2.fftSize = 2048; this.an2.smoothingTimeConstant = 0.5; src.connect(this.an2);
     this.f2 = new Uint8Array(1024); this.t2 = new Float32Array(2048);
@@ -1110,8 +1114,9 @@ const music = {
     this.el.onended = () => this.play(this.i + 1);
     ['play', 'pause', 'timeupdate'].forEach(ev => this.el.addEventListener(ev, () => this.emit()));
   },
-  async play(i = this.i) {
-    this.init(); this.i = (i + SONGS.length) % SONGS.length;
+  tone() { if (!this.vol) return; const t = this.ctx.currentTime, quiet = this.bed; this.vol.gain.setTargetAtTime(quiet ? (this.low ? 0.03 : 0.17) : 1, t, 0.4); this.lp.frequency.setTargetAtTime(quiet ? 900 : 20000, t, 0.5); },
+  async play(i = this.i, bed = false) {
+    this.init(); this.bed = bed; this.tone(); if (!bed) { snd.toggle(true); snd.hush(true); } this.i = (i + SONGS.length) % SONGS.length;
     const src = new URL(SONGS[this.i].src, document.baseURI).href;
     // the mandala has been dancing to Yoga Pants silently since the page opened: start the real
     // song where the picture already is, so pressing the key turns the sound up on a dance in progress
@@ -1124,18 +1129,34 @@ const music = {
     }
     await this.ctx.resume(); this.el.play().catch(() => {}); this.emit();
   },
-  toggle() { if (!this.el || this.el.paused) this.play(); else this.el.pause(); },
-  get playing() { return !!this.el && !this.el.paused; },
-  emit() { $('#sound').setAttribute('aria-pressed', String(this.playing)); colin?.groove?.(this.playing); this.subs.forEach(f => f()); },
+  toggle() { if (!this.playing) this.play(); else { this.el.pause(); snd.hush(false); air(); } },
+  get playing() { return !!this.el && !this.el.paused && !this.bed; },
+  get going() { return !!this.el && !this.el.paused; },
+  emit() { colin?.groove?.(this.playing); this.subs.forEach(f => f()); },
 };
-$('#sound').onclick = () => music.toggle();
+$('#sound').onclick = () => { snd.toggle(); snd.play('switch', .5); };
+(window.cw ||= {}).snd = snd;
+snd.watch(v => { $('#sound').setAttribute('aria-pressed', String(v)); $('#sound').textContent = v ? '♪' : '♪̸'; if (!v) music.el?.pause(); else if (snd.started) air(); });
+/* WHAT IS PLAYING WHERE. On the platform the site's own song, far off down the tunnel; in a car that game's
+   song; a track somebody picked themselves beats both until they stop it. */
+function air() {
+  if (!snd.started || !snd.on || music.playing) return;
+  const car = LINEUP?._S.on && !LINEUP.home ? LINEUP.key : null; snd.theme(car || null); snd.live(true);
+  if (car) { if (music.bed && music.going) { music.vol.gain.setTargetAtTime(0, music.ctx.currentTime, .35); clearTimeout(music.out); music.out = setTimeout(() => { if (music.bed && LINEUP?._S.on && !LINEUP.home) music.el.pause(); }, 1600); } }
+  else { clearTimeout(music.out); if (!music.going) music.play(SONGS.length - 1, true); else { music.bed = true; music.tone(); } }
+}
+const begin = () => { if (snd.started) return; if (document.body.classList.contains('intro-dark') && !document.body.classList.contains('lit')) return; snd.started = true; setTimeout(air, 60); };
+for (const ev of ['pointerup', 'keydown']) addEventListener(ev, begin, { passive: true });
+document.addEventListener('visibilitychange', () => { if (!snd.started) return; if (document.hidden) { if (music.bed) music.el?.pause(); } else air(); });
+withColin(c => c.watch?.(on => { snd.duck(on); music.low = on; music.tone(); }));   // talking to him at home, too
+document.addEventListener('cw-talk', e => { snd.duck(e.detail); music.low = e.detail; music.tone(); });
 let vizClock = null;
 /* IS THE SONG ACTUALLY GOING? Trust what is heard, not the flag: a phone can leave `paused`
    false while the playhead has stopped (paused from the lock screen, an interruption...), and
    anything listening then reads silence. A playhead that has not moved for 0.4 s is stopped.
    The mandala and Glorb both ask this, so both fall back to their own dance together. */
 function audible() {
-  if (!music.playing || music.seeking) return false;
+  if (!music.going || music.seeking) return false;
   const now = performance.now(), ct = music.el.currentTime;
   if (ct !== audible.ct) { audible.ct = ct; audible.at = now; }
   return now - audible.at < 400;
@@ -1290,6 +1311,13 @@ function rise(delay = 350, dur = 1700) {
     if (u < 1) requestAnimationFrame(step); else { setLift(0); document.documentElement.style.removeProperty('--lift'); }
   })(performance.now());
 }
+if (wantIntro) {
+  DARK.on = true; document.body.classList.add('intro-dark'); LINEUP?.lights(false);
+  const lit = () => { if (DARK.lit) return; DARK.lit = true; document.body.classList.add('lit'); LINEUP?.lights(true); snd.play('latch', .5, .8, 0, 0, .6); setTimeout(begin, 1500); };
+  addEventListener('cw:walk', lit);
+  addEventListener('cw:gather', () => { lit(); setTimeout(() => LINEUP?.ringOn(), 1500); });
+  const t = setInterval(() => { if (document.getElementById('intro') || !DARK.lit) return; clearInterval(t); DARK.on = false; document.body.classList.remove('intro-dark'); setTimeout(() => LINEUP?.deep(0), 900); }, 100);
+}
 if (wantIntro && !/[?&]walk=side/.test(location.search)) {
   // his WHOLE BODY centred on the screen (head on Glorb's centre, feet on the strip): the middle of the two
   { const rest = headRest(), feet = rest - (parseFloat(css('--ledge')) || 26) * 0.5, top = rest * HEAD_AT - rest * 0.05;
@@ -1298,7 +1326,7 @@ if (wantIntro && !/[?&]walk=side/.test(location.search)) {
   addEventListener('scroll', () => { if (!document.getElementById('intro')) rise(0, 500); }, { passive: true });   // never strand him low
 }
 const intro = wantIntro
-  ? import('./intro.js?v=49abde5d').then(m => m.playIntro({ build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => GLORB.api, dotK: GLORB_DOT }))
+  ? import('./intro.js?v=5fbbf138').then(m => m.playIntro({ build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => GLORB.api, dotK: GLORB_DOT }))
       .catch(err => console.warn('intro', err))
       .finally(() => { const t = setInterval(() => { if (!document.getElementById('intro')) { clearInterval(t); setTimeout(() => rise(), 2500); } }, 400); })   // (if the handoff never comes, rise anyway, once the intro has gone)
   : Promise.resolve();

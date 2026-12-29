@@ -4,6 +4,7 @@
 // particles can be shoved out of his way. When he has walked off the right he
 // takes his canvas with him.
 import { paint, alone } from './ink.js?v=66f95e0c';
+import { snd } from './sound.js?v=398c62fc';
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=ae1a2db0';
 
@@ -160,7 +161,7 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
   const at = (x, y) => { x = Math.max(0, Math.min(mw - 1.001, x)); y = Math.max(0, Math.min(mh - 1.001, y));
     const i = x | 0, j = y | 0, fx = x - i, fy = y - j, o = j * mw + i;
     return (fld[o] * (1 - fx) + fld[o + 1] * fx) * (1 - fy) + (fld[o + mw] * (1 - fx) + fld[o + mw + 1] * fx) * fy; };
-  let bodyVx = 0, lastX = 0, wasX = 0;
+  let foot = null, bodyVx = 0, lastX = 0, wasX = 0;
   const scr = (o, lift = 0) => { o.getWorldPosition(v); v.y += lift; v.project(camera);
     return { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H }; };
   function frame() {
@@ -181,6 +182,8 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
       if (idle && !stood && t > walkT + STOP * 0.35) { stood = true; play(c.mixer, idle, { fade: STOP * 0.65 }); }
     } else c.model.position.x = x0 + (x1 - x0) * Math.min(1, t / dur);
     c.mixer.update(dt);
+    // his steps, on the frame the other foot takes over, louder as he comes
+    if (depth && t < walkT + STOP * .7 && bones.LeftFoot && bones.RightFoot) { bones.LeftFoot.getWorldPosition(v); const a = v.y; bones.RightFoot.getWorldPosition(v); const f = a < v.y; if (f !== foot && foot !== null) snd.step(f ? -.12 : .12, .10 + .28 * Math.min(1, t / walkT), 1 - .5 * Math.min(1, t / walkT)); foot = f; }
     alone(cv.width, cv.height, renderer.getPixelRatio()); renderer.render(scene, camera);
     silhouette();
     const sx = depth ? lastX : (c.model.position.x / (span * 2) + 0.5) * W;          // his screen speed, px per 60 Hz frame

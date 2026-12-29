@@ -17,7 +17,12 @@
 // in exactly the place the dots were, and it opens out into Glorb from there.
 // One field; nothing fades out while something else fades in somewhere else.
 
-export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#9a1cf0', core = '#72ec5c', glorb = null, dotK = 1 } = {}) {
+/* His own colours as the station's wall shows them: nearly all light, a little of the hue. */
+const tc = typeof document !== 'undefined' ? document.createElement('canvas').getContext('2d', { willReadFrequently: true }) : null;
+const toned = new Map();
+function tone(c) { let q = toned.get(c); if (!q) toned.set(c, q = toneOf(c)); return q; }
+function toneOf(c) { tc.fillStyle = c; tc.fillRect(0, 0, 1, 1); const [r, g, b] = tc.getImageData(0, 0, 1, 1).data, l = r * .35 + g * .45 + b * .2, m = (k, v) => Math.round(Math.min(255, l * k * .8 + v * .2)); return `rgb(${m(1.06, r)},${m(1.03, g)},${m(.92, b)})`; }
+export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c0', core = '#ffb45c', glorb = null, dotK = 1 } = {}) {
   return new Promise(resolve => {
     const el = document.createElement('div');
     el.id = 'intro';
@@ -36,7 +41,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#9a1cf
        head projected every frame, so an arm swing is what shoves them. */
     const me = { ok: false, on: false, cv: Object.assign(document.createElement('canvas'), { className: 'intro-me' }) };
     document.body.appendChild(me.cv);   // outside the intro: he keeps walking after it has faded
-    import('./intro-me.js?v=5b6c0ccf').then(m => m.mountMe(me.cv, { bg, mode: DEPTH ? 'depth' : 'side' })).then(api => { if (api) { me.api = api; me.ok = true; } }).catch(() => {});
+    import('./intro-me.js?v=238765a4').then(m => m.mountMe(me.cv, { bg, mode: DEPTH ? 'depth' : 'side' })).then(api => { if (api) { me.api = api; me.ok = true; } }).catch(() => {});
     document.body.appendChild(el);
     const cv = el.querySelector('canvas'), g = cv.getContext('2d'), g0 = g;
     /* Depth: a third of the dots are drawn on a layer ABOVE him, so he walks
@@ -363,7 +368,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#9a1cf
            on their dot and grow out to their own place, each on its own clock, so the orb
            fills in by division rather than appearing. Everything on the back canvas: at the
            handover there is no Colin in front of the orb for any of it to be in front of. */
-        const n = G.n, lut = Dl.lut, head = G.bh.fill(-1), nx = G.bn, ax = G.bx, ay = G.by, ar = G.br, aa = G.ba;
+        const n = G.n, lut = Dl.lut.map(tone), head = G.bh.fill(-1), nx = G.bn, ax = G.bx, ay = G.by, ar = G.br, aa = G.ba;
         let m = 0;
         const put = (li, x, y, r, al) => { if (r <= 0.2 || al <= 0.01) return; ax[m] = x; ay[m] = y; ar[m] = r; aa[m] = al; nx[m] = head[li]; head[li] = m++; };
         if (lock > 0) for (let i = 0; i < N; i++) { const j = gi[i]; if (Dl.r[j] > 0) put(Dl.li[j], qx(i), qy(i), qs(i), lock); }
@@ -374,7 +379,8 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#9a1cf
           const sx = qx(d), sy = qy(d);
           put(Dl.li[j], sx + (G.left + Dl.x[j] - sx) * b, sy + (G.top + Dl.y[j] - sy) * b, Dl.r[j] * (0.35 + 0.65 * b), Math.min(1, b * 3));
         }
-        g0.globalAlpha = 1;
+        const glow = 1 - 0.52 * lock;   // they end as light on the wall, not as beads on the glass
+        g0.globalAlpha = glow;
         for (let li = 0; li < head.length; li++) {
           if (head[li] < 0) continue;
           g0.fillStyle = lut[li];
@@ -382,8 +388,8 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#9a1cf
           g0.beginPath(); let any = false;
           for (let q = head[li]; q >= 0; q = nx[q]) if (aa[q] >= 0.99) { g0.moveTo(ax[q] + ar[q], ay[q]); g0.arc(ax[q], ay[q], ar[q], 0, 6.2832); any = true; }
           if (any) g0.fill();
-          for (let q = head[li]; q >= 0; q = nx[q]) if (aa[q] < 0.99) { g0.globalAlpha = aa[q]; g0.beginPath(); g0.arc(ax[q], ay[q], ar[q], 0, 6.2832); g0.fill(); }
-          g0.globalAlpha = 1;
+          for (let q = head[li]; q >= 0; q = nx[q]) if (aa[q] < 0.99) { g0.globalAlpha = aa[q] * glow; g0.beginPath(); g0.arc(ax[q], ay[q], ar[q], 0, 6.2832); g0.fill(); }
+          g0.globalAlpha = glow;
         }
       }
       g.globalAlpha = 1;
@@ -455,7 +461,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#9a1cf
       if (blown || walking) return;
       el.querySelector('.intro-enter')?.classList.add('go');   // the button transforms on the way out
       if (me.ok) {                         // he walks through first
-        walking = true; me.on = true; me.api.start(W, H); walkT0 = performance.now();
+        walking = true; me.on = true; me.api.start(W, H); dispatchEvent(new Event('cw:walk')); walkT0 = performance.now();
         if (me.api.depth) { front.fill(1); curtainAt(); }   // he starts BEHIND the field: every dot is in front of him
         el.classList.add('walk');
         resolve('entered');
@@ -531,7 +537,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#9a1cf
           gz[i] = (isCore(gi[i]) ? 2.2 + Math.random() * 2 : 3.5 + Math.random() * 4.5) * G.k * dotK;
         }
       }
-      blown = 0.0001; el.classList.add('out');
+      blown = 0.0001; el.classList.add('out'); dispatchEvent(new Event('cw:gather'));
     }
     /* The handover. Every one of his particles is put on the dot it belongs to,
        carrying that dot's motion, so the field underneath is exactly the
@@ -575,6 +581,6 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#9a1cf
     addEventListener('keydown', key);
     el.addEventListener('click', enter);
     el.style.setProperty('--bg', bg);
-    el.style.background = bg;
+    el.style.setProperty('--bg', bg);
   });
 }
