@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { COMMON, U } from './ink.js?v=66f95e0c';
 import { DRACOLoader } from '../vendor/DRACOLoader.js';
-export const DIR = 'models/train/', PV = 1;         // raise PV when a piece is baked again
+export const DIR = 'models/train/', PV = 1, NEWER = { garage: 2 };         // raise PV when a piece is baked again
 const abs = u => new URL('../' + u, import.meta.url).href;
 
 /* THE WET FLOOR. The platform and the boards are one level, so one small mirrored picture of the station
@@ -80,7 +80,7 @@ export const rawC = h => { const c = new THREE.Color(h).convertLinearToSRGB(); r
 // a piece: its geometry split by part (body, accent strip, lamp) and its light. Loaded once, shared by every car.
 const pieces = new Map(), TL = new THREE.TextureLoader(); let gl = null; const glb = u => (gl ||= new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(new URL('../vendor/draco/', import.meta.url).href)), gl.loadAsync(u));
 export function piece(name) {
-  if (!pieces.has(name)) pieces.set(name, Promise.all([glb(abs(DIR + name + '.glb') + '?v=' + PV), TL.loadAsync(abs(DIR + name + '.webp') + '?v=' + PV)]).then(([g, tex]) => {
+  if (!pieces.has(name)) pieces.set(name, Promise.all([glb(abs(DIR + name + '.glb') + '?v=' + (NEWER[name] || PV)), TL.loadAsync(abs(DIR + name + '.webp') + '?v=' + (NEWER[name] || PV))]).then(([g, tex]) => {
     tex.flipY = false; tex.colorSpace = THREE.NoColorSpace; tex.anisotropy = 4; tex.needsUpdate = true; const parts = [];
     g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!o.isMesh) return; const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), n = o.material.name; parts.push({ geo, part: /^accent/.test(n) ? 1 : /^light/.test(n) ? 2 : 0 }); });
     return { parts, tex };

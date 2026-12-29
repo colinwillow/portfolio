@@ -21,7 +21,7 @@ import { CARS, IN } from './train-cars.js?v=b9ed791e';
 import { visitor } from './train-visit.js?v=7d958f89';
 import { TALKERS, converse, jaw } from './talk.js?v=f72e69d4';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
-import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=649c9437';
+import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=ecf32aef';
 
 export const TRAIN = { fov: 32, gap: 1.5, speed: 10, tex: 512, par: 3, keep: 3, high: [7.0, 6.1], look: 1.28, panel: 1.3, glass: 0.5 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
