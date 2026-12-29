@@ -14,9 +14,9 @@
 //      stored or logged.
 // With neither, he simply idles. &talk=1 turns on the conversation (off by default).
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=ae1a2db0';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=966d3eb0';
 import { mouth, speakBuffer, hush, VISEME, JAW } from './speech.js?v=86e3fd1c';
-import { createBrain, voice, paintMouth, canon } from './colin.js?v=d5e4b62c';
+import { createBrain, voice, paintMouth, canon } from './colin.js?v=3d0fef48';
 import { OBS, SUB } from './obsws.js?v=9a081a36';
 
 // ---- params -------------------------------------------------------------------------------------

@@ -4,7 +4,7 @@
 
 import { paint, alone, U } from './ink.js?v=66f95e0c';
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=ae1a2db0';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=966d3eb0';
 
 function facing(model) {
   const toes = [], v = new THREE.Vector3(), w = new THREE.Vector3(), sum = new THREE.Vector3();
@@ -17,7 +17,7 @@ const pretty = n => n.replace(/[_.]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 // `print` is a STATUE rather than a rig: an STL brought in as a bare mesh (no normals, no
 // material, no clips), so it gets smooth normals, a resin finish, and its size in millimetres.
-export function mountViewer(host, { url, prefer = [], anim = null, borrow = null, arms = null, retarget = false, print = null }) {
+export function mountViewer(host, { url, prefer = [], anim = null, borrow = null, arms = null, rest = null, retarget = false, print = null }) {
   host.innerHTML = `
     <div class="viewer-stage"><canvas></canvas>
       <div class="viewer-status">Loading…</div>
@@ -105,7 +105,7 @@ export function mountViewer(host, { url, prefer = [], anim = null, borrow = null
     renderer.dispose();
   }
 
-  loadCharacter(url, p => { status.textContent = `Loading… ${Math.round(p * 100)}%`; }, { anim, borrow, arms, retarget }).then(c => {
+  loadCharacter(url, p => { status.textContent = `Loading… ${Math.round(p * 100)}%`; }, { anim, borrow, arms, rest, retarget }).then(c => {
     if (dead) return;
     ch = c; turn.add(c.model);
     if (print) c.model.traverse(o => { if (!o.isMesh) return;

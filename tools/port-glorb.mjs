@@ -45,11 +45,7 @@ try { sha = execSync('git rev-parse --short HEAD', { cwd: new URL('.', 'file://'
 const wallEnd = "          if (vn > 0) { vx[i] -= wnx * vn; vy[i] -= wny * vn; }\n        }\n      }\n";
 if (!body.includes(wallEnd)) { console.error('containment wall not found -- has the physics loop changed?'); process.exit(1); }
 body = body.replace(wallEnd, wallEnd + `      // the page's strip: a flat floor he cannot go through (see tools/port-glorb.mjs)
-      if (__fl) {
-        // the ground of the station: each has its own depth on it, lands there, and bounces
-        const yF = __fl.a + (__fl.b - __fl.a) * hash(i * 3 + 1);
-        if (py[i] > yF) { const sp = vy[i]; py[i] = yF - Math.random(); if (sp > 0) { vy[i] = -sp * (0.42 + 0.2 * Math.random()); vx[i] += (Math.random() - 0.5) * sp * 0.7; if (sp > 1.6) __fl.hit?.(px[i], yF, sp); } vx[i] *= 0.96; }
-      } else if (py[i] > __floor) {
+      if (py[i] > __floor) {
         py[i] = __floor - Math.random() * 2;
         if (vy[i] > 0) vy[i] *= -0.18;
         vx[i] *= 0.9;
@@ -121,7 +117,7 @@ export function createGlorb({ mini: __mini = false, host, theme: __theme = 'dark
   // hidden hero costs nothing and picks up exactly where it stopped
   let __paused = false; const __parked = new Set();
   const requestAnimationFrame = (f) => __paused ? (__parked.add(f), 0) : __real.requestAnimationFrame(f);
-  let __start = null, __floor = 1e9, __fl = null, __cy = null, __sk = 1;
+  let __start = null, __floor = 1e9, __quiet = false, __cy = null, __sk = 1;
 
 ${body}
 
@@ -146,8 +142,9 @@ ${body}
     },
     resize() { __resize.forEach((f) => f()); },
     /** the strip's top edge in his canvas pixels (1e9 = no floor), and where his centre rests (null = middle) */
-    setFloor(y) { if (y && y.b) { __fl = y; __floor = 1e9; } else { __fl = null; __floor = y; } },
-    floorOf(i) { return __fl ? __fl.a + (__fl.b - __fl.a) * hash(i * 3 + 1) : 1e9; },
+    setFloor(y) { __floor = y; },
+    /** true = work out where everything is but do not draw it (the station draws it) */
+    quiet(v) { __quiet = !!v; },
     setCentreY(y) { __cy = y; },
     /** how big he is against the screen (1 = his own size): a stage page makes him the backdrop */
     setScale(k) { __sk = k; },

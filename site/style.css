@@ -1179,3 +1179,25 @@ body.intro-dark #home-stage { opacity: 0; transition: none; }
 
 /* the name hangs over the generator, and Enter stands before it */
 #intro.depth .intro-word { top: var(--wy, 50%); } #intro.depth .intro-role { top: calc(var(--wy, 50%) + var(--ry, min(15vw, 84px))); } #intro.depth .intro-enter { top: var(--ey, calc(50% + min(15vw, 84px) + 64px)); }
+
+/* ONE PANE, DRAWN WITHOUT SEAMS: a clear fill cut at two corners, and its edge as a line of its own.
+   The thing to press is the same glass with more light in it, never a white slab. */
+:root { --pf: rgba(244, 246, 247, .10); --pl: rgba(244, 246, 247, .42); --c1: 12px; --shape: polygon(var(--c1) 0, 100% 0, 100% calc(100% - var(--c1)), calc(100% - var(--c1)) 100%, 0 100%, 0 var(--c1));
+  --edge: polygon(evenodd, var(--c1) 0, 100% 0, 100% calc(100% - var(--c1)), calc(100% - var(--c1)) 100%, 0 100%, 0 var(--c1), var(--c1) 0, calc(var(--c1) + .6px) 1.5px, 1.5px calc(var(--c1) + .6px), 1.5px calc(100% - 1.5px), calc(100% - var(--c1) - .6px) calc(100% - 1.5px), calc(100% - 1.5px) calc(100% - var(--c1) - .6px), calc(100% - 1.5px) 1.5px, calc(var(--c1) + .6px) 1.5px); }
+.plate::before, .btn::before, .tr-tabs button::before, .tr-ask button::before, .ie-body::before, .cinema button::before, .tr-card::before, .key::before { border: 0 !important; border-image: none !important; background: var(--pf); clip-path: var(--shape); }
+.plate::after, .btn::after, .tr-tabs button::after, .tr-ask button::after, .ie-body::after, .cinema button::after, .tr-card::after, .key::after { content: '' !important; display: block !important; position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: auto; height: auto; margin: 0; border-radius: 0; opacity: 1; transform: none; background: var(--pl) !important; box-shadow: none !important; clip-path: var(--edge); pointer-events: none; }
+.key { --pf: rgba(244, 246, 247, .05); --pl: rgba(244, 246, 247, .20); --c1: 9px; } .key.in { --pf: rgba(244, 246, 247, .20); --pl: rgba(255, 255, 255, .92); } .key.art.in .glyph { background: #fff; }
+.plate.hot, .btn.accent, .tr-tabs button.on { --pf: rgba(244, 246, 247, .22); --pl: rgba(255, 255, 255, .95); color: #fff; } .plate:active, .btn:active, .key.down { --pf: rgba(244, 246, 247, .34); }
+@media (hover: hover) { .plate:hover, .btn:hover, .tr-tabs button:hover, .key:hover { --pl: rgba(255, 255, 255, .8); } }
+.ie-body { --pf: rgba(244, 246, 247, .13); --pl: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); clip-path: var(--shape); } .ie-face { color: #fff; } .ie-arrow { stroke: #fff; } .ie-body::before { animation: none; } .ie-body::after { animation: ie-edge 3.2s ease-in-out infinite; } @keyframes ie-edge { 50% { background: rgba(255, 226, 178, .95); } }
+.intro-enter:active .ie-body, .intro-enter:hover .ie-body { --pf: rgba(244, 246, 247, .26); }
+
+/* somebody is talking: their words under them, in the open air. No box, no buttons. */
+.tr-card { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: none !important; clip-path: none !important; bottom: 34px; padding: 0 !important; text-align: center; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 18px #000, 0 0 30px rgba(0, 0, 0, .8); } .tr-card::before, .tr-card::after { display: none !important; }
+.tr-card b { padding: 0; font: 500 11.5px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; color: rgba(236, 228, 208, .72); }
+.tr-card span, .tr-card.talking span { margin: 9px 0 0; font-size: 18px; line-height: 1.35; min-height: 0; max-height: 5.4em; overflow: hidden; color: var(--cream, #ece4d0); }
+.tr-ear { display: none; width: 9px; height: 9px; margin: 12px auto 0; border-radius: 50%; background: #ffe2b2; } .tr-card[data-talk=listening] .tr-ear, .tr-card[data-talk=thinking] .tr-ear { display: block; animation: ear 1.2s ease-in-out infinite; } .tr-card[data-talk=thinking] .tr-ear { background: #8f9693; } @keyframes ear { 50% { box-shadow: 0 0 0 8px rgba(255, 226, 178, .16); transform: scale(1.25); } }
+.tr-card .tr-ask, .tr-card.talking .tr-ask { display: none; } .tr-card.talking.type .tr-ask { display: flex; margin-top: 12px; pointer-events: auto; }
+#fps { position: fixed; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 60; min-width: 24px; padding: 4px 5px; font: 500 10px/1 "JetBrains Mono", ui-monospace, monospace; text-align: center; color: rgba(244, 246, 247, .62); background: rgba(20, 24, 27, .42); box-shadow: inset 0 0 0 1px rgba(244, 246, 247, .16); pointer-events: none; }
+/* at home the lit key says which shelf this is; the first shelf does not say it again */
+#shelf-play .shelf-head h3, #shelf-play .shelf-head i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

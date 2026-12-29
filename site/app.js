@@ -1,4 +1,4 @@
-import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=2015f5e5';
+import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=96957e55';
 import { snd } from './sound.js?v=398c62fc';
 import { onAccent, nextPreset, randomAccent, initTheme, setTheme, sectionColours } from './palette.js?v=f4fae9eb';
 
@@ -161,7 +161,7 @@ function charPicker(root, { home = false } = {}) {
 
 // one face: the same on the home shelf and the Characters page
 /* the portraits are re-rendered in place, so their URL carries a version or a phone keeps the old one: raise SHOTV when they change */
-const SHOTV = 5;
+const SHOTV = 6;
 const charFace = it => link('characters', `<img src="site/shots/char-${esc(it.slug)}.webp?v=${SHOTV}" alt="${esc(it.title)}" loading="lazy">
   <div class="tile-meta"><b>${esc(it.title)}</b><span>${it.clips} clips · ${(it.tris / 1000).toFixed(1)}k tris</span></div>`, 'figure').replace('<a ', `<a data-char="${esc(it.slug)}" `);
 // the faces, a row per game
@@ -201,7 +201,7 @@ function sheetFor(key) {
 { let was = false; document.addEventListener('cw-talk', e => { if (e.detail) { was = music.playing; if (was) music.el.pause(); if (colin?.awake) colin.sleep?.(); } else if (was) { was = false; music.play(); } }); }
 /** the whole trailer over everything, with its sound: upright on an upright screen */
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-trailer]'); if (!b) return; e.preventDefault(); const src = () => 'site/video/trailer-' + b.dataset.trailer + (innerHeight > innerWidth ? '-tall' : ''); let at = src();
+  const b = e.target.closest('[data-trailer]'); if (!b) return; e.preventDefault(); const src = () => 'site/video/trailer-' + b.dataset.trailer + (innerHeight > innerWidth && !PLAY.find(g => g.trailer === b.dataset.trailer)?.wide ? '-tall' : ''); let at = src();
   const el = document.createElement('div'); el.className = 'cinema'; el.innerHTML = `<video src="${at}.mp4" poster="${at}.jpg" controls autoplay playsinline></video><button aria-label="Close">×</button>`; const v = el.querySelector('video');
   // turn the phone and it carries on from the same moment in the other shape (both cuts run to the same clock)
   const turn = () => { const n = src(); if (n === at) return; at = n; const t = v.currentTime, on = !v.paused; v.poster = ''; v.src = n + '.mp4'; v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(t, (v.duration || t) - 0.1); if (on) v.play().catch(() => {}); }, { once: true }); };
@@ -262,7 +262,7 @@ const PAGES = {
         <div class="row">${ext(it.url, 'Open ' + esc(it.title) + ' ↗', 'btn accent')}
           <span class="pill ${it.status === 'live' ? 'hot' : ''}">${STATUS[it.status]}</span>
           ${it.tags.map(t => `<span class="pill">${esc(t)}</span>`).join('')}</div>
-        ${it.trailer ? (() => { const t = 'site/video/trailer-' + it.trailer + (innerHeight > innerWidth ? '-tall' : '');   // the whole trailer, with its sound: upright on an upright screen
+        ${it.trailer ? (() => { const t = 'site/video/trailer-' + it.trailer + (innerHeight > innerWidth && !it.wide ? '-tall' : '');   // the whole trailer, with its sound: upright on an upright screen
           return `<video class="trailer${t.endsWith('-tall') ? ' tall' : ''}" controls playsinline preload="none" poster="${t}.jpg" src="${t}.mp4" aria-label="${esc(it.title)} trailer"></video>`; })() : ''}
         ${it.url ? `<div class="play-phone">   <!-- on a laptop: watch the footage above, then scan this and play it on a phone, the way it is meant to be played -->
           <img class="qr" src="site/qr/${esc(it.slug)}.svg" alt="QR code: open ${esc(it.title)} on your phone" width="132" height="132">
@@ -286,7 +286,7 @@ const PAGES = {
       const pr = PRINTS.find(x => x.slug === slug);
       if (pr) {
         const ch = pr.char && ASSETS.find(x => x.slug === pr.char);
-        after = () => import('./viewer.js?v=0f19342f').then(m => { mounted = m.mountViewer($('#viewer'), { url: pr.glb, print: pr }); });
+        after = () => import('./viewer.js?v=290f37c8').then(m => { mounted = m.mountViewer($('#viewer'), { url: pr.glb, print: pr }); });
         return `<div class="wrap">${crumbs(link('characters', 'Characters'), esc(pr.title))}
           <h2 class="title">${esc(pr.title)}</h2>
           <p class="lede">3D-print statue. ${esc(pr.blurb)}${ch ? ` The game version is ${link('characters/' + ch.slug, esc(ch.title))}.` : ''}</p>
@@ -296,8 +296,8 @@ const PAGES = {
       const it = ASSETS.find(x => x.slug === slug);
       if (!it) return missing();
       const pr2 = PRINTS.find(x => x.char === it.slug);
-      after = () => import('./viewer.js?v=0f19342f').then(m => {
-        const a = m.mountViewer($('#viewer'), { url: it.glb, prefer: it.prefer, anim: it.anim, borrow: it.borrow, arms: it.arms, retarget: it.retarget });
+      after = () => import('./viewer.js?v=290f37c8').then(m => {
+        const a = m.mountViewer($('#viewer'), { url: it.glb, prefer: it.prefer, anim: it.anim, borrow: it.borrow, arms: it.arms, rest: it.rest, retarget: it.retarget });
         const b = pr2 && m.mountViewer($('#viewer-print'), { url: pr2.glb, print: pr2 });
         mounted = { destroy() { a.destroy(); b?.destroy(); } };
       });
@@ -641,8 +641,8 @@ function warmVideo(it) { reelOf(it).slice(0, 2).forEach(warmClip); }
 const CASTWARM = { n: 0 };
 function warmCast(n = Infinity) {
   if (CASTWARM.n >= n) return; const from = CASTWARM.n; CASTWARM.n = n;
-  import('./train.js?v=9db54152').catch(() => {});
-  import('./rig.js?v=ae1a2db0').then(({ prefetchGLB }) => {
+  import('./train.js?v=73be1b41').catch(() => {});
+  import('./rig.js?v=966d3eb0').then(({ prefetchGLB }) => {
     for (const c of ABOARD.filter(a => a.from === CAST.game).slice(from, n)) { prefetchGLB(c.glb).catch(() => {}); if (c.anim) prefetchGLB(c.anim).catch(() => {}); }
   }).catch(() => {});
 }
@@ -719,7 +719,7 @@ function backdrop(key) {
   WEAVE?.set(key);
   WEAVE?.visible(!own && !ride);
   if (!LINEUP && !lineupLoading && GLORB.ready)
-    lineupLoading = import('./train.js?v=9db54152').then(m => {
+    lineupLoading = import('./train.js?v=73be1b41').then(m => {
       LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onCar: def => { sheetFor(def.key); air(); }, onPick: (slug, more) => {
         if (more) { const el = document.createElement('a'); el.href = 'characters/' + slug; el.dataset.link = ''; document.body.appendChild(el); el.click(); el.remove(); return; }
         CHARPICK.want = slug; CHARPICK.show?.(slug); } });
@@ -739,7 +739,7 @@ const current = () => route()[0] || (route().length ? latched : pressed) || 'hom
 const GLORB_DOT = 0.65;
 const glorbTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 if (GLORB_ON) document.body.classList.add('has-glorb');
-const glorbReady = GLORB_ON ? import('./glorb/engine.js?v=d1077016').then(m => {
+const glorbReady = GLORB_ON ? import('./glorb/engine.js?v=985a6077').then(m => {
   const api = m.createGlorb({ host: $('#glorb'), theme: glorbTheme(), bg: css('--bg') });
   // his dots at 65% of his own app's size: here he is a smaller thing on a busier page
   api.cfg.dot *= GLORB_DOT;
@@ -821,7 +821,7 @@ addEventListener('scroll', () => {
   const stage = document.body.classList.contains('stage-page');
   HEAD.sk += ((stage ? 2.8 : 1) - HEAD.sk) * 0.08; api.setScale(HEAD.sk);
   const R = api.centre.scale * 0.34, room = home ? headRest() : stage ? top * 1.05 : top;   // (stage: centred on his face and shoulders)
-  const gnd = LINEUP?.floorPx?.(); api.setFloor(gnd ? { a: Math.min(gnd.a, top - 1), b: Math.min(gnd.b, top - 1), hit: LINEUP.ripple } : top - 1);
+  api.setFloor(LINEUP?.home && LINEUP._S.on ? 1e9 : top - 1);   // (on the platform the ground is the station's own: train-ring.js)
   // as the strip rises it catches him low, so his underside visibly flattens on it before he goes
   api.setCentreY(Math.min(room * HEAD_AT, top - R * 0.5));
   {
@@ -1054,8 +1054,6 @@ function latch(key, show = true, press = false) {
   if (k && show) { const r = k.getBoundingClientRect(), d = deck.getBoundingClientRect();
     if (r.left < d.left + 20 || r.right > d.right - 20) deck.scrollBy({ left: r.left - d.left - d.width / 2 + r.width / 2, behavior: 'smooth' }); }
 }
-// THE WAY IN: one big sign on the platform. It is also where the train is.
-{ const a = Object.assign(document.createElement('a'), { href: 'play', id: 'games-sign' }); a.dataset.link = ''; a.innerHTML = '<span>Games</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></svg>'; $('#deck').appendChild(a); }
 deck.addEventListener('pointerdown', e => { const k = e.target.closest('.key'); if (k) k.classList.add('down'); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => deck.addEventListener(ev, () => deck.querySelectorAll('.key.down').forEach(k => k.classList.remove('down'))));
 deck.addEventListener('click', e => {
@@ -1326,7 +1324,7 @@ if (wantIntro && !/[?&]walk=side/.test(location.search)) {
   addEventListener('scroll', () => { if (!document.getElementById('intro')) rise(0, 500); }, { passive: true });   // never strand him low
 }
 const intro = wantIntro
-  ? import('./intro.js?v=e37fb747').then(m => m.playIntro({ place: () => LINEUP, build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => GLORB.api, dotK: GLORB_DOT }))
+  ? import('./intro.js?v=38a2eeda').then(m => m.playIntro({ place: () => LINEUP, build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => { const a = GLORB.api; return a && { n: a.n, field: a.field, core: a.core, centre: a.centre, get drawn() { return LINEUP?.seen || a.drawn; } }; }, dotK: GLORB_DOT }))
       .catch(err => console.warn('intro', err))
       .finally(() => { const t = setInterval(() => { if (!document.getElementById('intro')) { clearInterval(t); setTimeout(() => rise(), 2500); } }, 400); })   // (if the handoff never comes, rise anyway, once the intro has gone)
   : Promise.resolve();
@@ -1346,5 +1344,8 @@ const ITEMS = [
   ...WRITING.map(w => ({ title: w.title, path: 'writing/' + w.slug })),
 ];
 if (!q.has('nocolin')) intro.then(() => new Promise(r => setTimeout(r, 900))).then(() =>
-  import('./colin.js?v=d5e4b62c').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
+  import('./colin.js?v=3d0fef48').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
   .catch(err => console.warn('mini colin unavailable', err));
+
+// how fast it is running, in the corner: the average over the last half second
+{ const f = Object.assign(document.createElement('div'), { id: 'fps' }); f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); let n = 0, t0 = performance.now(); const tick = t => { n++; if (t - t0 > 500) { f.textContent = Math.round(n * 1000 / (t - t0)); n = 0; t0 = t; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }

@@ -8,7 +8,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { createSwarm } from '../site/swarm.js?v=a192b303';
 import { OBJECTS, fit, sampleSurface, sampleText, sampleSkinned } from '../site/shapes.js?v=aac1b012';
-import { loadCharacter, pickClip, play } from '../site/rig.js?v=ae1a2db0';
+import { loadCharacter, pickClip, play } from '../site/rig.js?v=966d3eb0';
 import { onAccent, oklchHex } from '../site/palette.js?v=f4fae9eb';
 
 const SLIDES = [

@@ -41,7 +41,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
        head projected every frame, so an arm swing is what shoves them. */
     const me = { ok: false, on: false, cv: Object.assign(document.createElement('canvas'), { className: 'intro-me' }) };
     document.body.appendChild(me.cv);   // outside the intro: he keeps walking after it has faded
-    import('./intro-me.js?v=238765a4').then(m => m.mountMe(me.cv, { bg, mode: DEPTH ? 'depth' : 'side' })).then(api => { if (api) { me.api = api; me.ok = true; } }).catch(() => {});
+    import('./intro-me.js?v=d2341f79').then(m => m.mountMe(me.cv, { bg, mode: DEPTH ? 'depth' : 'side' })).then(api => { if (api) { me.api = api; me.ok = true; } }).catch(() => {});
     document.body.appendChild(el);
     const cv = el.querySelector('canvas'), g = cv.getContext('2d'), g0 = g;
     /* Depth: a third of the dots are drawn on a layer ABOVE him, so he walks
@@ -114,12 +114,12 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
     const land3 = (x, y, s) => { if (rip.length < 60) rip.push({ x, y, s, t: 0 }); };
     function thrown(i, dt, k) {                  // Q: x y z, vx vy vz, age (below 0 = still in the machine)
       const o = i * 7; Q[o + 6] += dt; if (Q[o + 6] < 0) { al3[i] = 0; return; }
-      if (al3[i] === 0 || Q[o + 6] <= dt) { if (stood0 < 0.9) { Q[o + 6] = -Math.random() * 1.5; al3[i] = 0; return; } const a = Math.random() * 6.2832, s = 0.35 + Math.random() * 1.15; Q[o] = 0; Q[o + 1] = lens.core ? lens.core.y : 0.62; Q[o + 2] = 0; Q[o + 3] = Math.cos(a) * s; Q[o + 5] = Math.sin(a) * s; Q[o + 4] = 2.1 + Math.random() * 1.9; Q[o + 6] = dt; al3[i] = 0.01; at3(0, Q[o + 1], 0); px[i] = P3[0]; py[i] = P3[1]; }
+      if (al3[i] === 0 || Q[o + 6] <= dt) { if (stood0 < 0.9) { Q[o + 6] = -Math.random() * 1.5; al3[i] = 0; return; } const a = Math.random() * 6.2832, d = 0.60 * Math.sqrt(Math.random()), s = 0.12 + Math.random() * 0.75; Q[o] = Math.cos(a) * d; Q[o + 1] = 0.05; Q[o + 2] = Math.sin(a) * d; Q[o + 3] = Math.cos(a) * s - Math.sin(a) * 0.5; Q[o + 5] = Math.sin(a) * s + Math.cos(a) * 0.5; Q[o + 4] = 2.6 + Math.random() * 2.2; Q[o + 6] = dt; al3[i] = 0.01; at3(Q[o], Q[o + 1], Q[o + 2]); px[i] = P3[0]; py[i] = P3[1]; }
       const r = Math.hypot(Q[o], Q[o + 2]) || 1e-3, down = Q[o + 6] > 2.2 + zF[i] * 1.4; let ax = -Q[o + 2] / r * 0.9, az = Q[o] / r * 0.9;      // a slow turn with the rings
       if (down) { const p = 2.6 + (Q[o + 6] - 2.2) * 1.2; ax -= Q[o] / r * p; az -= Q[o + 2] / r * p; }                                    // called back to the collar
       Q[o + 3] += ax * dt; Q[o + 5] += az * dt; Q[o + 4] -= 4.3 * dt; Q[o] += Q[o + 3] * dt; Q[o + 1] += Q[o + 4] * dt; Q[o + 2] += Q[o + 5] * dt;
-      if (Q[o + 1] < 0.02 && Q[o + 4] < 0) { const s = -Q[o + 4]; Q[o + 1] = 0.02; Q[o + 4] = s > 0.5 ? s * (0.42 + zF[i] * 0.22) : 0; Q[o + 3] *= 0.8; Q[o + 5] *= 0.8; if (s > 0.9) { at3(Q[o], 0, Q[o + 2]); land3(P3[0], P3[1], s * P3[2] / 90); } }
-      if (down && r < 0.93 && Q[o + 1] < 0.25) { al3[i] -= dt * 6; if (al3[i] <= 0) { Q[o + 6] = -Math.random() * 1.1; al3[i] = 0; return; } } else al3[i] = Math.min(1, al3[i] + dt * 8);
+      if (Q[o + 1] < 0.02 && Q[o + 4] < 0) { const s = -Q[o + 4]; Q[o + 1] = 0.02; Q[o + 4] = s > 0.5 ? s * (0.42 + zF[i] * 0.22) : 0; Q[o + 3] *= 0.8; Q[o + 5] *= 0.8; if (s > 0.9 && Math.hypot(Q[o], Q[o + 2]) > 1.1) { at3(Q[o], 0, Q[o + 2]); land3(P3[0], P3[1], s * P3[2] / 90); } }
+      if (down && r < 0.62 && Q[o + 1] < 0.25) { al3[i] -= dt * 6; if (al3[i] <= 0) { Q[o + 6] = -Math.random() * 1.1; al3[i] = 0; return; } } else al3[i] = Math.min(1, al3[i] + dt * 8);
       at3(Q[o], Q[o + 1], Q[o + 2]); const ox = px[i], oy = py[i]; px[i] = P3[0]; py[i] = P3[1]; vx[i] = Math.max(-9, Math.min(9, (px[i] - ox) / k)); vy[i] = Math.max(-9, Math.min(9, (py[i] - oy) / k)); szK[i] = P3[2] / 140;
     }
     const tgt = [0, 0];
@@ -149,8 +149,8 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
           if (walking && crossT && me.api.progress() > 0.93) { walking = false; converge(); wings(); }
         } else if (walking && me.api.progress() > 0.8) { walking = false; converge(); }   // he has walked through them; now they go
       }
-      { const pl = place?.(); lens = pl?._S?.on && pl.home ? pl.lens() : null; if (lens && !walking && !blown) { stood0 = pl.genUp; const u = stood0 * stood0 * (3 - 2 * stood0);
-        const r = word.getBoundingClientRect(), y1 = at3(0, 1.80, 0)[1], pm = P3[2], ye = Math.min(H - 84, at3(0, 0, 1.15)[1] + 26); pl.nameAt(1.80, r.width / 2 / pm + 0.02); if (u > 0) { el.style.setProperty('--wy', (H / 2 + (Math.max(70, y1) - H / 2) * u).toFixed(1) + 'px'); el.style.setProperty('--ry', (r.width * 0.135 + 14).toFixed(1) + 'px'); el.style.setProperty('--ey', (H / 2 + Math.min(W * 0.15, 84) + 64 + (ye - H / 2 - Math.min(W * 0.15, 84) - 64) * u).toFixed(1) + 'px'); }
+      { const pl = place?.(); lens = pl?._S?.on && pl.home ? pl.lens() : null; if (lens && !walking && !blown) { stood0 = pl.genUp; const u = 1;
+        const r = word.getBoundingClientRect(), y1 = at3(0, 1.42, 0)[1], ye = Math.min(H - 84, at3(0, 0, 1.15)[1] + 26); if (u > 0) { el.style.setProperty('--wy', (H / 2 + (Math.max(70, y1) - H / 2) * u).toFixed(1) + 'px'); el.style.setProperty('--ry', (r.width * 0.135 + 14).toFixed(1) + 'px'); el.style.setProperty('--ey', (H / 2 + Math.min(W * 0.15, 84) + 64 + (ye - H / 2 - Math.min(W * 0.15, 84) - 64) * u).toFixed(1) + 'px'); }
         if (!FO.on) { FC.x = r.left + r.width / 2; FC.y = r.top + r.height / 2; } } }
       const wr = word.getBoundingClientRect(), rx = wr.width / 2 + 10, ry = wr.height / 2 + 8, wx = wr.left + wr.width / 2, wy = wr.top + wr.height / 2;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -370,7 +370,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
       gF.setTransform(dpr, 0, 0, dpr, 0, 0); gF.clearRect(0, 0, W, H);
       cv.style.opacity = blown ? String(1 - 0.55 * grow) : '';   // the whole layer at once, so beads that overlap do not add up to putty
       if (lens && !blown) {                      // the wet: what hangs over it lies in it, and where one lands a ring runs out
-        const fade = walking ? Math.max(0, 1 - (now - walkT0) / 500) : 1; if (fade > 0) for (const h of [0, 1]) for (const near of [0, 1]) { g0.fillStyle = h ? core : rim; g0.globalAlpha = (near ? 0.30 : 0.12) * fade; g0.beginPath(); for (let i = 0; i < N; i++) { if (hot[i] !== h || al3[i] <= 0) continue; let y, up; if (fo[i]) { const o = i * 7; if (Q[o + 6] < 0) continue; at3(Q[o], -Q[o + 1] * 0.8, Q[o + 2]); y = P3[1]; up = Q[o + 1] / 1.1; } else { const yF = gA + (gB - gA) * zF[i]; up = (yF - py[i]) / (H * 0.2); y = yF + (yF - py[i]) * 0.6; } if (up < 0 || up > 1 || (up < 0.4) !== !!near) continue; const s = qs(i); g0.moveTo(px[i] + s * 0.8, y); g0.ellipse(px[i], y, s * 0.8, s * 2, 0, 0, 6.2832); } g0.fill(); }
+        const fade = walking ? Math.max(0, 1 - (now - walkT0) / 500) : 1; if (fade > 0) for (const h of [0, 1]) { g0.fillStyle = h ? core : rim; g0.globalAlpha = 0.20 * fade; g0.beginPath(); for (let i = 0; i < N; i++) { if (hot[i] !== h || !fo[i] || al3[i] <= 0) continue; const o = i * 7; if (Q[o + 6] < 0 || Q[o + 1] > 0.45 || Math.hypot(Q[o], Q[o + 2]) < 1.06) continue; at3(Q[o], 0, Q[o + 2]); const w = qs(i) * (1.2 + Q[o + 1] * 5); g0.moveTo(P3[0] + w, P3[1]); g0.ellipse(P3[0], P3[1], w, w * 0.26, 0, 0, 6.2832); } g0.fill(); }
         g0.lineWidth = 1.1; g0.strokeStyle = '#efe6cf'; for (let j = rip.length - 1; j >= 0; j--) { const q = rip[j]; q.t += dt * 1.9; if (q.t >= 1) { rip.splice(j, 1); continue; } g0.globalAlpha = 0.6 * (1 - q.t) * fade; const w = 3 + Math.min(1.8, q.s) * 20 * q.t; g0.beginPath(); g0.ellipse(q.x, q.y, w, w * 0.24, 0, 0, 6.2832); g0.stroke(); } g0.globalAlpha = 1;
       }
       if (lock < 1) for (const L of [0, 1]) for (const h of [0, 1]) {

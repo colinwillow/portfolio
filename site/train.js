@@ -16,12 +16,13 @@
 //   * no post-processing, no shadow maps: the light is in the bake, and the resolution drops
 //     by itself if frames run long.
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=ae1a2db0';
-import { CARS, IN } from './train-cars.js?v=b9ed791e';
+import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=966d3eb0';
+import { CARS, IN } from './train-cars.js?v=44f97448';
 import { snd } from './sound.js?v=398c62fc';
-import { generator } from './train-gen.js?v=ffe79a6d';
-import { visitor } from './train-visit.js?v=6cda63c7';
-import { TALKERS, converse, jaw } from './talk.js?v=f72e69d4';
+import { backdrop } from './train-ring.js?v=85e37a11';
+import { generator } from './train-gen.js?v=43021936';
+import { visitor } from './train-visit.js?v=f6f450ff';
+import { TALKERS, converse, jaw } from './talk.js?v=1157d255';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
 import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=ecf32aef';
 
@@ -100,10 +101,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   const trainEnd = at - TRAIN.gap;
   /* HOME: the empty platform before the train. Colin (a canvas of his own, over this one) stands on it under
      a lamp; the ring he has behind him is thrown on the tunnel wall; both lie in the wet floor. */
-  const HOME = { x: -14.5, z: 4.6, pitch: 0.165 }, ring = (() => { const c = document.createElement('canvas'), g = c.getContext('2d', { alpha: false }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uTex: { value: t }, uK: { value: 0 } }, vertexShader: 'varying vec2 vV; varying vec3 vP; void main(){ vV = uv; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: COMMON + `uniform sampler2D uTex; uniform float uK; varying vec2 vV; varying vec3 vP; void main(){ if (vP.y < uClip) discard; vec3 c = max(texture2D(uTex, vV).rgb - .075, 0.) * 1.1; float l = dot(c, vec3(.35, .45, .2)), n = texture2D(uNo, vP.xy * .21).g; vec3 q = mix(vec3(l) * vec3(1.06, 1.03, .92), c, .20);
-        q *= .55 + .75 * smoothstep(.34, .60, n); q *= 1. - .55 * smoothstep(.55, 1., abs(vV.x - .5) * 2.); q = min(q * 1.25, vec3(.66)); gl_FragColor = vec4(q * uK * .74, 1.); }` })); m.frustumCulled = false; m.renderOrder = 5; camera.add(m); return { c, g, t, m }; })();
+  const HOME_ = { x: -14.5, z: 4.6, pitch: 0.165 }, HOME = HOME_, ring = backdrop(scene, HOME_, 2.62);
   const me = (() => { const c = document.createElement('canvas'), g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, uniforms: { uTex: { value: t } }, vertexShader: 'varying vec2 vV; void main(){ vV = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D uTex; varying vec2 vV; void main(){ vec4 c = texture2D(uTex, vV); if (c.a < .3) discard; gl_FragColor = vec4(c.rgb / c.a * .9, 1.); }' })); m.layers.set(2); m.visible = false; m.frustumCulled = false; scene.add(m); return { c, g, t, m, n: 0 }; })();
   const carAt = x => { let b = 0; cars.forEach((c, i) => { if (x > c.x0 - TRAIN.gap / 2) b = i; }); return b; };
 
@@ -173,12 +171,13 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     const a = s.c, sit = s.p.sit;
     try {
       const extra = sit || s.p.do ? [...new Set([sit && 'sit', ...(s.p.do || [])])].filter(Boolean) : null, own = a.anim?.includes('extras');
-      const ch = await loadCharacter(abs(a.glb), null, { anim: a.anim && abs(a.anim), borrow: a.borrow, arms: a.arms, retarget: a.retarget, extra: extra && !own ? { url: abs('models/assets/donors/extras.glb'), pick: extra } : null });
+      const ch = await loadCharacter(abs(a.glb), null, { anim: a.anim && abs(a.anim), borrow: a.borrow, arms: a.arms, rest: a.rest, retarget: a.retarget, extra: extra && !own ? { url: abs('models/assets/donors/extras.glb'), pick: extra } : null });
       if (S.dead || !s.car.load) return; shrink(ch.model); s.ch = ch; const still = !ch.clips.length;
       const find = n => ch.clips.find(c => c.name === n);
       s.idle = still ? null : pickClip(ch.clips, ...(s.p.idle ? [s.p.idle] : []), ...(a.prefer || []), 'idle'); s.stand = still ? null : pickClip(ch.clips, ...(a.prefer || []), 'idle');
       if (sit && find('sit')) s.idle = find('sit');
       s.walk = ch.clips.find(c => /^(walk|walk_fwd|walking|jog|e_walk|walk_fwd_neutral|standing_walk_forward)$/i.test(c.name)) || null;
+      if (s.p.only) ch.clips = ch.clips.filter(c => s.p.only.includes(c.name)); if (s.p.rate) ch.mixer.timeScale = s.p.rate;
       s.party = ch.clips.filter(c => PARTY.test(c.name) || s.p.do?.includes(c.name)); s.tricks = ch.clips.filter(c => !LOCO.test(c.name) && c.duration > 0.4 && c.duration < 9);
       if (s.stand) { play(ch.mixer, s.stand, { fade: 0 }); ch.mixer.update(0.01); ch.mixer.update(0.4); }
       const b = skinnedBounds(ch.model), tall = b.max.y - b.min.y || 1, big = Math.max(tall, (b.max.x - b.min.x) * 0.72), k = (a.h || 1.75) / (still ? big : tall); s.k = k; s.tall = tall * k;
@@ -222,7 +221,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     // stepping out onto the deck, and back
     const o0 = s.out; s.out = clamp(s.out + Math.sign(s.wantOut - s.out) * dt / 0.7, 0, 1); if (Math.abs(s.out - s.wantOut) < dt) s.out = s.wantOut; const moving = s.out !== o0, e = ease(s.out), tz = IN.depth + 0.75;
     if (moving && !s.wasMoving) { s.busy = 0; if (s.walk && !s.p.sit) setClip(s, s.walk); else setClip(s, s.stand); } if (!moving && s.wasMoving) setClip(s, s.wantOut ? s.stand : s.idle); s.wasMoving = moving; if (moving && s.walk && !s.p.sit && s.c.clips !== 0) { s.foot = (s.foot || 0) + dt; if (s.foot > .30) { s.foot = 0; if (/robot|machine|cy_/.test(s.c.glb)) snd.play('servo', .06, .6, panOf(s), 0, .4); snd.step(panOf(s), .16); } }
-    if (!moving && s.out === 1 && s.greet) { s.greet = false; react(s, false); }
+    if (!moving && s.out === 1 && s.greet) { s.greet = false; const hi = s.party.find(c => /wave|greet|bow|nod/i.test(c.name)); if (hi) { setClip(s, hi, { once: true }); s.busy = Math.min(hi.duration, 6); } else react(s, false); }
     if (s.busy > 0 && (s.busy -= dt) <= 0.25) { s.busy = 0; setClip(s, s.out > 0.5 ? s.stand : s.idle); }
     if (!s.out && !s.busy && !moving && (s.act -= dt) < 0) { s.act = 7 + Math.random() * 14; if (s.party.length && !s.p.sit && !S.sel) react(s, false), s.sv = 0; }
     s.sv += (-s.sq * 190 - s.sv * 9) * dt; s.sq += s.sv * dt; s.turn += s.spin * dt; s.spin *= Math.exp(-2.2 * dt); if (!S.drag?.who) { const home = Math.round(s.turn / 6.2832) * 6.2832; if (Math.abs(s.spin) < 2.5) s.turn = damp(s.turn, home, 2.4, dt); }
@@ -276,7 +275,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   }
 
   // ---- the glass: tabs, the car's name, and a card for whoever is out on the deck ----
-  ui.innerHTML = `<div class="tr-name"></div><div class="tr-card"><button class="tr-x" aria-label="Back to the car">×</button><b></b><span></span><div class="tr-row"><button class="tr-prev" aria-label="Previous">‹</button><button class="tr-talk">Talk</button><button class="tr-do">Show off</button><button class="tr-more">Look closer</button><button class="tr-next" aria-label="Next">›</button></div><form class="tr-ask"><button type="button" class="tr-mic" aria-label="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><input type="text" placeholder="Say something" aria-label="Say something" autocomplete="off" enterkeyhint="send"><button class="tr-send" aria-label="Send">↑</button></form></div><div class="tr-tabs" role="tablist">${cars.map((c, i) => `<button role="tab" data-i="${i}" style="--b:${c.def.acc}"><i></i>${c.def.name}</button>`).join('')}</div>`;
+  ui.innerHTML = `<div class="tr-name"></div><div class="tr-card" aria-live="polite"><b></b><span></span><i class="tr-ear"></i><form class="tr-ask"><input type="text" placeholder="Say something" aria-label="Say something" autocomplete="off" enterkeyhint="send"></form></div><div class="tr-tabs" role="tablist">${cars.map((c, i) => `<button role="tab" data-i="${i}" style="--b:${c.def.acc}"><i></i>${c.def.name}</button>`).join('')}</div>`;
   const $ = q => ui.querySelector(q), card = $('.tr-card'), nameEl = $('.tr-name');
   function tabs() { ui.querySelectorAll('[data-i]').forEach(b => { const on = +b.dataset.i === S.car; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) { const t = $('.tr-tabs'); t.scrollTo({ left: b.offsetLeft - t.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); } }); }
   function label() { const c = cars[S.car]; if (!c) return; const d = c.def, said = S.car; nameEl.classList.remove('in'); tagOf(d.key).then(i => { if (S.car !== said) return; nameEl.style.setProperty('--b', d.acc); nameEl.innerHTML = `${i ? `<img src="${i.src}" alt="${esc(d.name)}" width="${i.width}" height="${i.height}">` : `<b>${esc(d.name)}</b>`}${d.sub ? `<span>${esc(d.sub)}</span>` : ''}`; void nameEl.offsetWidth; nameEl.classList.add('in'); }); }
@@ -284,20 +283,20 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   /* TALKING. The card becomes the conversation: what they say, a microphone, a line to type in. */
   const line = card.querySelector('span'), askBox = card.querySelector('.tr-ask'), field = askBox.querySelector('input');
   function callUp(slug) {
-    hangup(); const s = slug === 'colin' ? null : find(slug), clips = s?.ch?.clips || [], moves = slug === 'colin' ? ['wave', 'dance', 'kick'] : [...new Set([...(s?.party || []), ...(s?.tricks || [])].map(c => c.name))].slice(0, 40); S.talk = slug; guest.talk(slug === 'colin'); showCard(); line.textContent = '…'; document.dispatchEvent(new CustomEvent('cw-talk', { detail: true }));
+    hangup(); const s = slug === 'colin' ? null : find(slug), clips = s?.ch?.clips || [], moves = slug === 'colin' ? ['wave', 'dance', 'kick'] : [...new Set([...(s?.party || []), ...(s?.tricks || [])].map(c => c.name))].slice(0, 40); S.talk = slug; guest.talk(slug === 'colin'); line.textContent = ''; showCard(); document.dispatchEvent(new CustomEvent('cw-talk', { detail: true }));
     S.call = converse(slug, moves, {
-      say(t, you) { line.textContent = you ? '“' + t + '”' : t; line.classList.toggle('you', !!you); line.scrollTop = 1e5; }, state(n) { card.dataset.talk = n; field.placeholder = n === 'listening' ? 'Listening… or type' : n === 'thinking' ? 'Thinking…' : 'Say something'; },
+      say(t, you) { line.textContent = you ? '“' + t + '”' : t; line.classList.toggle('you', !!you); line.scrollTop = 1e5; }, state(n, why) { card.dataset.talk = n; card.classList.toggle('type', !!why); if (n === 'asking') line.textContent = 'Allow the microphone, and talk.'; },
       move(n) { if (slug === 'colin') return guest.move(n); const c = clips.find(k => k.name.toLowerCase().replace(/[^a-z0-9 _-]/g, '') === n); if (s && c) { s.busy = 0; setClip(s, c, { once: true }); s.busy = Math.min(c.duration, 9); } } });
   }
   function hangup() { if (!S.talk) return; S.call?.stop(); S.call = null; S.talk = null; guest.talk(false); delete card.dataset.talk; line.classList.remove('you'); field.blur(); field.value = ''; showCard(); document.dispatchEvent(new CustomEvent('cw-talk', { detail: false })); }
   askBox.addEventListener('submit', e => { e.preventDefault(); const t = field.value.trim(); if (t && S.call) { S.call.send(t); field.value = ''; } });
-  function showCard() { const s = S.sel && find(S.sel), me = S.talk === 'colin'; ui.classList.toggle('one', !!s || me); card.classList.toggle('on', !!s || me); card.classList.toggle('talking', !!S.talk); card.classList.toggle('can', !!s && TALKERS.has(s.c.slug)); if (me) { card.querySelector('b').textContent = 'Colin'; return; } if (!s) return; card.querySelector('b').textContent = s.c.title; if (!S.talk) line.textContent = s.c.notes?.[0] || s.c.from; $('.tr-do').textContent = s.asm || !s.c.clips ? 'Take it apart' : /\/cy_/.test(s.c.glb) ? 'Transform' : 'Show off'; }
+  function showCard() { const s = S.sel && find(S.sel), me = S.talk === 'colin'; ui.classList.toggle('one', !!s || me); card.classList.toggle('on', !!s || me); card.classList.toggle('talking', !!S.talk); card.querySelector('b').textContent = me ? 'Colin' : s ? s.c.title : ''; if (s && !S.talk) line.textContent = ''; }
   function select(slug, quiet) {
     if (S.talk && S.talk !== slug) hangup(); const s = slug && find(slug), prev = S.sel && find(S.sel); if (prev && prev !== s) { prev.wantOut = 0; prev.busy = 0; } S.sel = s ? slug : null; S.fling = 0;
     if (s) { if (!quiet) snd.play('thump', .14, 1.2, panOf(s), 0, .4); s.wantOut = 1; s.greet = true; s.act = 9; if (s.car.i !== S.car) go(s.car.i, s.car.x0 + s.x); else { S.wantX = S.x = s.car.x0 + s.x; S.fly = null; } } showCard(); if (!quiet) onPick(s ? slug : null);
   }
   const step = d => { const s = find(S.sel); if (!s) return; const l = [...s.car.cast].sort((a, b) => a.x - b.x), i = l.indexOf(s) + d; if (l[i]) select(l[i].c.slug); else { const c = cars[s.car.i + d]; if (c) { const m = [...c.cast].sort((a, b) => a.x - b.x); select(m[d > 0 ? 0 : m.length - 1].c.slug); } } };
-  ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) { if (S.sel) select(null); go(+b.dataset.i); } else if (b.className === 'tr-x') { if (S.talk) hangup(); else select(null); } else if (b.className === 'tr-talk') callUp(S.sel); else if (b.className === 'tr-mic') S.call?.mic(); else if (b.className === 'tr-prev') step(-1); else if (b.className === 'tr-next') step(1); else if (b.className === 'tr-do') { const s = find(S.sel); if (s) { s.busy = 0; react(s, true); } } else if (b.className === 'tr-more') onPick(S.sel, true); });
+  ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) { if (S.sel) select(null); go(+b.dataset.i); } });
 
   // ---- hands on it ----
   const v = V(), hit = (x, y) => { const r = cv.getBoundingClientRect(); let best = null, bd = 1e9; const c = cars[S.car]; if (!c) return null; for (const s of c.cast) { if (!s.ready) continue; const h = s.tall * 0.5; v.set(c.x0 + s.h.position.x, s.h.position.y + h, s.h.position.z).project(camera); const sx = (v.x + 1) / 2 * r.width + r.left, sy = (1 - v.y) / 2 * r.height + r.top; v.set(c.x0 + s.h.position.x, s.h.position.y + h * 2, s.h.position.z).project(camera); const hp = Math.abs((1 - v.y) / 2 * r.height + r.top - sy) || 40, dx = Math.abs(sx - x) / (hp * 0.6 + 12), dy = Math.abs(sy - y) / (hp + 12); if (dx < 1 && dy < 1 && dx + dy - s.h.position.z * 0.12 < bd) { bd = dx + dy - s.h.position.z * 0.12; best = s; } } return best; };
@@ -307,7 +306,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     if (d.who) { d.who.turn += dx * 0.011; d.who.spin = d.who.spin * 0.5 + dx * 0.011 / dt * 0.5; return; }
     if (d.moved < 6 || S.fly || S.talk === 'colin') return; if (S.sel) { if (d.moved > 26) select(null); else return; } d.v = d.v * 0.6 - dx * m / dt * 0.4; S.x = S.wantX = clamp(S.x - dx * m * 1.05, -4, trainEnd + 0.5); };
   const up = e => { const d = S.drag; S.drag = null; if (!d) return; if (e.type === 'pointercancel') { S.fling = 0; return; }
-    if (d.moved < 8) { const s = hit(e.clientX, e.clientY); if (hitGuest(e.clientX, e.clientY, s)) { if (S.talk === 'colin') guest.wave(); else { if (S.sel) select(null); callUp('colin'); } return; } if (S.talk === 'colin') { hangup(); return; } if (s && s.c.slug === S.sel) react(s, true); else if (s) select(s.c.slug); else if (S.sel) select(null); return; }
+    if (d.moved < 8) { const s = hit(e.clientX, e.clientY); if (hitGuest(e.clientX, e.clientY, s)) { if (S.talk === 'colin') guest.wave(); else { if (S.sel) select(null); callUp('colin'); } return; } if (S.talk === 'colin') { hangup(); return; } if (s && s.c.slug === S.sel) { if (S.talk) S.call?.mic(); else if (TALKERS.has(s.c.slug)) callUp(s.c.slug); else react(s, true); } else if (s) { select(s.c.slug); if (TALKERS.has(s.c.slug)) callUp(s.c.slug); } else if (S.sel) select(null); return; }   // a tap IS the conversation; one with no voice does its trick
     if (d.who) { if (performance.now() - d.t > 90) d.who.spin = 0; d.who.spin = clamp(d.who.spin, -26, 26); if (Math.abs(d.who.spin) > 9) d.who.sv += 2.5; return; } S.fling = performance.now() - d.t > 90 ? 0 : clamp(d.v, -26, 26); };
   addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   const keys = e => { if (!S.on || S.paused || /input|textarea/i.test(e.target.tagName)) return; const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { if (S.sel) step(d); else go(S.car + d); } else if (e.key === 'Escape') { if (S.talk) hangup(); else if (S.sel) select(null); } }; addEventListener('keydown', keys);
@@ -333,7 +332,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
       if (!c.g.visible) continue; for (const s of c.cast) person(s, dt, c.open > 0.02 && Math.abs(c.x0 + s.x - camera.position.x) < half + 1.5);
       if (c.gears) for (const m of c.gears) m.rotation.z = S.t * 0.35 * m.userData.w + (m.userData.w < 0 ? Math.PI / 24 : 0);
     }
-    ring.m.material.uniforms.uK.value = damp(ring.m.material.uniforms.uK.value, S.home && !S.fly && !(S.dark && !S.dark.ring) ? 1 : 0, S.home ? 3 : 9, dt); ring.m.visible = ring.m.material.uniforms.uK.value > 0.02; if (ring.m.visible) { const D = 9, H = 2 * D * Math.tan(TRAIN.fov * Math.PI / 360); ring.m.position.set(0, 0, -D); ring.m.scale.set(H * camera.aspect, H, 1); if (S.home && !S.fly) throwRing(); } me.m.visible = !!S.home && !S.fly && me.n > 0 && !S.dark;
+S.ringK = damp(S.ringK || 0, S.home && !S.fly && !(S.dark && !S.dark.ring) ? 1 : 0, S.home ? 3 : 9, dt); { const D = api.dots?.(); D?.quiet?.(S.on && (S.home || S.ringK > .02)); ring.step(dt, camera, innerWidth, S.hpx || 400, D, S.ringK > .02 ? [...host.querySelectorAll('canvas.weave')].filter(c => c.width > 1 && !c.classList.contains('off')) : [], S.ringK); } me.m.visible = !!S.home && !S.fly && me.n > 0 && !S.dark;
     const cx = camera.position.x; let h = 0; for (const l of LAMPS) { if (l.gen) continue; const open = l.hang || l.acc ? cars.find(c => l.at[0] > c.x0 && l.at[0] < c.x0 + c.L)?.open ?? 1 : 1; l.k = (0.0 + open) * (l.sick && Math.sin(S.t * 1.7) > 0.4 && Math.sin(S.t * 31 + Math.sin(S.t * 13) * 3) > 0.2 ? 0.25 : 1); if (S.dark && l.on != null) l.k *= struck(l); if (l.hang) air.set(h++, l.k * l.air); } lamps(LAMPS.filter(l => l.k > 0.02), cx);
     U.uDim.value = 1; if (S.dark) { const t = S.dark.go < 0 ? 0 : S.t - S.dark.go; U.uDim.value = 1 + 1.25 * (1 - ease(clamp((t - .5) / 1.6, 0, 1))); if (t > 3.2) S.dark = null; } const d = cars[S.car]?.def; if (d) view.u.uAcc.value.lerp(rawC(d.acc), 0.1);
     if (S.gen) { S.gen.step(dt); if (S.gen.gone) { LAMPS.splice(LAMPS.indexOf(S.gen.lamp), 1); S.gen.dispose(); S.gen = null; } }
@@ -344,16 +343,6 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   /* THE LIGHTS GO ON. Before Enter only the sick lamp at the far end works; then each one is struck: a flash,
      a stutter, and it holds. The clunk is on the frame of the first flash. */
   function struck(l) { const t = S.dark.go < 0 ? -1 : S.t - S.dark.go - l.on; if (t < 0) return l.sick ? .42 : 0; if (S.dark.said !== l.on && !(S.dark.said > l.on)) { S.dark.said = l.on; snd.play('clack', .5, .62, (l.at[0] - HOME.x) / 7, 0, .7); snd.play('switch', .3, .8, 0, 0, .5); } return t < .07 ? 1.25 : t < .17 ? .12 : t < .24 ? .9 : t < .36 ? .25 : 1; }
-  // what is behind him on the page (his ring, the squares), copied small, as light on the wall
-  const rip = []; function throwRing() {
-    const W = innerWidth, H = S.hpx, k = Math.min(1.5, 1000 / W), w = Math.round(W * k), h = Math.round(H * k); if (ring.c.width !== w || ring.c.height !== h) { ring.c.width = w; ring.c.height = h; ring.t.dispose(); }
-    const g = ring.g; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighten'; let any = 0;
-    for (const s of host.querySelectorAll('canvas.glorb-c, canvas.weave')) if (s.width > 1 && !s.classList.contains('off')) { const q = s.width / (s.clientWidth || W); g.drawImage(s, 0, 0, W * q, H * q, 0, 0, w, h); any = 1; }
-    // the ground answers: each dot's own light lying under it in the wet, and a ring where one has just landed
-    const D = api.dots?.(), fl = api.floorPx(); if (D?.floorOf && fl) { const { x: X, y: Y, r: R } = D.drawn, n = Math.min(D.n, X.length), reach = H * .20; for (const [lo, hi, al] of [[0, .22, .20], [.22, .55, .11], [.55, 1, .05]]) { g.fillStyle = `rgba(226,224,208,${al})`; g.beginPath(); for (let i = 0; i < n; i++) { if (!(R[i] > 0)) continue; const f = D.floorOf(i), d = (f - Y[i]) / reach; if (d < lo || d >= hi) continue; const y = (f + (f - Y[i]) * .55) * k, r = R[i] * k; g.moveTo(X[i] * k + r * .55, y); g.ellipse(X[i] * k, y, r * .55, r * 1.5, 0, 0, 6.2832); } g.fill(); }
-      g.lineWidth = 1.6 * k; for (let i = rip.length - 1; i >= 0; i--) { const q = rip[i], a = (S.t - q.t) / .6; if (a >= 1) { rip.splice(i, 1); continue; } g.strokeStyle = `rgba(240,236,216,${(.7 * (1 - a)).toFixed(3)})`; g.beginPath(); g.ellipse(q.x * k, q.y * k, (4 + q.s * 26 * a) * k, (4 + q.s * 26 * a) * k * .24, 0, 0, 6.2832); g.stroke(); } }
-    if (any) ring.t.needsUpdate = true;
-  }
   let odd = 0, beat = 0;
   function draw() {                            // the wet floor's picture first (small, every second frame), then the station
     const w = cv.width, h = cv.height; U.uPx.value.set(w, h, dpr); if (odd++ % 2 === 0 || S.fly) glass.render(camera, w / dpr * TRAIN.glass, h / dpr * TRAIN.glass); renderer.render(scene, camera);
@@ -376,11 +365,11 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     /** where his soles are on the page (y), how tall he is there, and his x */
     colinAt(x, f, px) { if (!S.home) return; const q = S.home; q.x = x; q.f = f - (S.offY || 0); q.px = px; const m = 1.85 / px; me.m.position.set(HOME.x + (x - innerWidth / 2) * m, 0, HOME.z); },
     mirrorColin(src) { if (!S.home || S.fly || !src.width || (me.n++ & 1)) return; const h = 360, w = Math.round(h * src.width / src.height); if (me.c.width !== w) { me.c.width = w; me.c.height = h; me.t.dispose(); } me.g.clearRect(0, 0, w, h); me.g.drawImage(src, 0, 0, w, h); me.t.needsUpdate = true; const H = 1.85 * 1.24; me.m.scale.set(H * w / h, H, 1); me.m.position.y = H / 2 - H * 0.0968 + 0.03; },
-    /** where the platform's ground is on the page, back edge to just before his feet; null when he is not on it */
-    floorPx() { if (!S.on || !S.home || S.fly || S.gen) return null; const H = S.hpx || 400, y = z => (1 - v.set(HOME.x, 0, z).project(camera).y) / 2 * H; return { a: y(2.7), b: y(HOME.z + .9) }; }, ripple(x, y, s) { if (rip.length < 36 && S.t - (rip.last || 0) > .02) { rip.last = S.t; rip.push({ x, y, t: S.t, s: Math.min(1.6, s / 5) }); } }, dots: null,
+    /** his particles where they are seen, in page pixels (same shape as the engine's own `drawn`) */
+    get seen() { return ring.seen.li ? ring.seen : null; }, dots: null,
     /** the generator on the platform: true = it unfolds out of the floor, false = it folds away for good */
     gen(v) { if (v && !S.gen) { S.gen = generator(scene, new THREE.Vector3(HOME.x, 0, HOME.z)); LAMPS.push(S.gen.lamp); } if (!S.gen) return; S.gen.open(v); if (v) return;
-      snd.play('servo', .3, .6, 0, 0, .5); snd.play('servo', .22, .8, 0, .22, .5); for (let i = 0; i < 3; i++) snd.play('clack', .32, .7 + i * .08, (i - 1) * .3, .34 + i * .13, .6); snd.play('latch', .4, .7, 0, .95, .7); snd.play('door', .22, .7, 0, .55, .6); }, get genUp() { return S.gen?.up || 0; }, nameAt(y, w) { S.gen?.nameAt(y, w); },
+      snd.play('servo', .3, .6, 0, 0, .5); snd.play('servo', .22, .8, 0, .22, .5); for (let i = 0; i < 4; i++) snd.play('clack', .22, .9 + i * .07, 0, .10 + i * .07, .6); snd.play('latch', .4, .7, 0, .95, .7); snd.play('door', .22, .7, 0, .55, .6); }, get genUp() { return S.gen?.up || 0; }, nameAt(y, w) { S.gen?.nameAt(y, w); },
     /** the lens on the platform, for things drawn over it on the page: world metres to page pixels */
     lens() { const r = cv.getBoundingClientRect(); lensM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); return { m: lensM.elements, x: r.left, y: r.top, w: r.width, h: r.height, ox: HOME.x, oz: HOME.z, core: S.gen?.core, front: 2.62 }; },
     /** false: the platform before anybody has come (one sick lamp); true: strike the lamps, one after another */

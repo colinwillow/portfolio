@@ -171,8 +171,24 @@ export function armsOut(model, { out = 0, fwd = 0, bend = 0.5 } = {}) {
   };
 }
 
+/* ARMS OF HIS OWN. Some bodies are so far from the one a clip was made on that its arm turns fold the hands
+   through the chest. For those the clip keeps the legs and the back, and the arms are hung from the
+   chest as he is built: from the pose he was skinned in, the shortest way down to his sides. Degrees. */
+export function armsRest(model, { out = 22, fwd = 8, bend = 24 } = {}) {
+  let sk = null; model.traverse(o => { if (o.isSkinnedMesh && (!sk || o.skeleton.bones.length > sk.skeleton.bones.length)) sk = o; }); const B = {}, bn = n => n.replace(/^mixamorig[_:]?/, '');
+  sk.skeleton.bones.forEach((b, i) => { const m = sk.skeleton.boneInverses[i].clone().invert(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(p, q, s); B[bn(b.name)] = { b, p, q }; });
+  const up = B.Neck ? B.Neck.p.clone().sub(B.Hips.p).normalize() : B.Head.p.clone().sub(B.Hips.p).normalize(), left = B.LeftArm.p.clone().sub(B.RightArm.p).normalize(), f = new THREE.Vector3().crossVectors(left, up).normalize(), r = Math.PI / 180, job = [], chest = B.Spine2;
+  for (const S of ['Left', 'Right']) {
+    const s = S === 'Left' ? 1 : -1, dir = (o, w) => up.clone().multiplyScalar(-1).addScaledVector(left, s * Math.tan(o * r)).addScaledVector(f, Math.tan(w * r)).normalize(), A = B[S + 'Arm'], F = B[S + 'ForeArm'], H = B[S + 'Hand'];
+    const Ru = new THREE.Quaternion().setFromUnitVectors(F.p.clone().sub(A.p).normalize(), dir(out, fwd)), fd = H.p.clone().sub(F.p).normalize().applyQuaternion(Ru), Rf = new THREE.Quaternion().setFromUnitVectors(fd, dir(out * .35, fwd + bend)).multiply(Ru);
+    const I = new THREE.Quaternion(), all = [[S + 'Shoulder', I], [S + 'Arm', Ru], [S + 'ForeArm', Rf]]; for (const n in B) if (n.startsWith(S + 'Hand')) all.push([n, Rf]);
+    const done = new Map(); for (const [n, R] of all) if (B[n]) done.set(B[n].b, R.clone().multiply(B[n].q)); for (const [b, w] of done) { const P = done.get(b.parent); job.push([b, P ? P.clone().invert().multiply(w) : chest.q.clone().invert().multiply(w)]); }
+  }
+  return () => { for (const [b, q] of job) b.quaternion.copy(q); };
+}
+
 /** `borrow`: the exact clip names to take from `anim` (default: just an idle, a walk and a run) */
-export async function loadCharacter(url, onProgress, { anim = null, borrow = null, arms = null, retarget = false, extra = null } = {}) {
+export async function loadCharacter(url, onProgress, { anim = null, borrow = null, arms = null, rest = null, retarget = false, extra = null } = {}) {
   const g = await loadGLTF(url, onProgress);
   const model = g.scene;
   let tris = 0, joints = 0;
@@ -199,6 +215,7 @@ export async function loadCharacter(url, onProgress, { anim = null, borrow = nul
     const fix = armsOut(model, arms), up = mixer.update.bind(mixer);
     mixer.update = dt => { fix.undo(); up(dt); fix.apply(); return mixer; };
   }
+  if (rest) { const fix = armsRest(model, rest), up = mixer.update.bind(mixer); mixer.update = dt => { up(dt); fix(); return mixer; }; }
   return { model, clips, mixer, tris: Math.round(tris), joints };
 }
 
