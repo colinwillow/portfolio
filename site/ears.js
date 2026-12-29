@@ -2,7 +2,7 @@
 // closes, and no page can stop it. So this listens with the plain microphone, notices when a sentence has
 // ended, and sends that one sentence to be written down (glorp/worker, POST /hear). While anybody is
 // answering, the microphone is switched off, not merely ignored. Nothing is kept.
-import { BRAIN } from './colin.js?v=6964c6a3';
+import { BRAIN } from './colin.js?v=1965eb20';
 let stream = null, node = null, src = null, mute = null, job = null;
 export const ears = {
   /** can this browser do it, and has it worked so far */

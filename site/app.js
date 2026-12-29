@@ -641,7 +641,7 @@ function warmVideo(it) { reelOf(it).slice(0, 2).forEach(warmClip); }
 const CASTWARM = { n: 0 };
 function warmCast(n = Infinity) {
   if (CASTWARM.n >= n) return; const from = CASTWARM.n; CASTWARM.n = n;
-  import('./train.js?v=b7003e4d').catch(() => {});
+  import('./train.js?v=663f8c91').catch(() => {});
   import('./rig.js?v=6627fce3').then(({ prefetchGLB }) => {
     for (const c of ABOARD.filter(a => a.from === CAST.game).slice(from, n)) { prefetchGLB(c.glb).catch(() => {}); if (c.anim) prefetchGLB(c.anim).catch(() => {}); }
   }).catch(() => {});
@@ -719,7 +719,7 @@ function backdrop(key) {
   WEAVE?.set(key);
   WEAVE?.visible(!own && !ride);
   if (!LINEUP && !lineupLoading && GLORB.ready)
-    lineupLoading = import('./train.js?v=b7003e4d').then(m => {
+    lineupLoading = import('./train.js?v=663f8c91').then(m => {
       LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onCar: def => { sheetFor(def.key); air(); }, onPick: (slug, more) => {
         if (more) { const el = document.createElement('a'); el.href = 'characters/' + slug; el.dataset.link = ''; document.body.appendChild(el); el.click(); el.remove(); return; }
         CHARPICK.want = slug; CHARPICK.show?.(slug); } });
@@ -1324,7 +1324,7 @@ if (wantIntro && !/[?&]walk=side/.test(location.search)) {
   addEventListener('scroll', () => { if (!document.getElementById('intro')) rise(0, 500); }, { passive: true });   // never strand him low
 }
 const intro = wantIntro
-  ? import('./intro.js?v=20ad9c6f').then(m => m.playIntro({ place: () => LINEUP, build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => { const a = GLORB.api; return a && { n: a.n, field: a.field, core: a.core, centre: a.centre, get drawn() { return LINEUP?.seen || a.drawn; } }; }, dotK: GLORB_DOT }))
+  ? import('./intro.js?v=9c3592ca').then(m => m.playIntro({ place: () => LINEUP, build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => { const a = GLORB.api; return a && { n: a.n, field: a.field, core: a.core, centre: a.centre, get drawn() { return LINEUP?.seen || a.drawn; } }; }, dotK: GLORB_DOT }))
       .catch(err => console.warn('intro', err))
       .finally(() => { const t = setInterval(() => { if (!document.getElementById('intro')) { clearInterval(t); setTimeout(() => rise(), 2500); } }, 400); })   // (if the handoff never comes, rise anyway, once the intro has gone)
   : Promise.resolve();
@@ -1344,7 +1344,7 @@ const ITEMS = [
   ...WRITING.map(w => ({ title: w.title, path: 'writing/' + w.slug })),
 ];
 if (!q.has('nocolin')) intro.then(() => new Promise(r => setTimeout(r, 900))).then(() =>
-  import('./colin.js?v=31c7fabb').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
+  import('./colin.js?v=d0188d01').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
   .catch(err => console.warn('mini colin unavailable', err));
 
 // how fast it is running, in the corner: the average over the last half second

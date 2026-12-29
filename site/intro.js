@@ -22,7 +22,7 @@ const tc = typeof document !== 'undefined' ? document.createElement('canvas').ge
 const toned = new Map();
 function tone(c) { let q = toned.get(c); if (!q) toned.set(c, q = toneOf(c)); return q; }
 function toneOf(c) { tc.fillStyle = c; tc.fillRect(0, 0, 1, 1); const [r, g, b] = tc.getImageData(0, 0, 1, 1).data, l = r * .35 + g * .45 + b * .2, m = (k, v) => Math.round(Math.min(255, l * k * .8 + v * .2)); return `rgb(${m(1.06, r)},${m(1.03, g)},${m(.92, b)})`; }
-export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c0', core = '#ffb45c', glorb = null, dotK = 1, place = null } = {}) {
+export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#a9a698', core = '#d98a3c', glorb = null, dotK = 1, place = null } = {}) {
   return new Promise(resolve => {
     const el = document.createElement('div');
     el.id = 'intro';
@@ -103,25 +103,40 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
       out[0] = cx + (out[0] - cx) * gx0; out[1] = cy + (out[1] - cy) * gy0;
     }
 
-    /* THE GROUND, AND THE MACHINE ON IT. The station is a real place under this canvas: `lens` is its camera,
-       so a dot can have a place on the platform. A third of them are thrown out of the generator's core, fall,
-       bounce on the wet floor and run back into the collar; the rest keep the old strands round the name, and
-       any that dip as far as the ground land on it instead of passing through. Everything has its light in
-       the wet under it, and a ring where it lands. */
-    let lens = null, stood0 = 0; const P3 = [0, 0, 0], rip = [], fo = new Uint8Array(N), zF = new Float32Array(N), Q = new Float32Array(N * 7), szK = new Float32Array(N).fill(1), al3 = new Float32Array(N).fill(1);
-    for (let i = 0; i < N; i++) { fo[i] = Math.random() < 0.42 ? 1 : 0; zF[i] = Math.random(); Q[i * 7 + 6] = -Math.random() * 3.2; }
+    /* ONE CIRCULATION. The station is a real place under this canvas: `lens` is its camera, so a dot can have a
+       place on the platform. Every dot goes round the same way: up out of the gate, turning with it; round the
+       name on its left or its right (the name and the line under it are one smooth stone in the stream); over
+       the top; down in front, where it bounces on the wet floor; and then the gate draws it back along the
+       ground, over the rim and in, and it comes up again. Before the gate has opened they hang round the name. */
+    let lens = null, stood0 = 0, first = 0; const P3 = [0, 0, 0], rip = [], zF = new Float32Array(N), Q = new Float32Array(N * 7), ph = new Uint8Array(N).fill(9), hits = new Uint8Array(N), side = new Int8Array(N), szK = new Float32Array(N).fill(1), al3 = new Float32Array(N).fill(1), env = { x: 0, y: 1.42, a: 1.1, b: .4, pm: 130 };
+    const h1 = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); }, BACK = -1.72;                                    // (behind that there is no floor)
+    for (let i = 0; i < N; i++) { zF[i] = Math.random(); side[i] = Math.random() < 0.5 ? -1 : 1; }
     const at3 = (x, y, z) => { const m = lens.m, X = lens.ox + x, Z = lens.oz + z, w = m[3] * X + m[7] * y + m[11] * Z + m[15]; P3[0] = lens.x + ((m[0] * X + m[4] * y + m[8] * Z + m[12]) / w + 1) / 2 * lens.w; P3[1] = lens.y + (1 - (m[1] * X + m[5] * y + m[9] * Z + m[13]) / w) / 2 * lens.h; P3[2] = m[5] / w * lens.h / 2; return P3; };
-    const land3 = (x, y, s) => { if (rip.length < 60) rip.push({ x, y, s, t: 0 }); };
-    function thrown(i, dt, k) {                  // Q: x y z, vx vy vz, age (below 0 = still in the machine)
-      const o = i * 7; Q[o + 6] += dt; if (Q[o + 6] < 0) { al3[i] = 0; return; }
-      if (al3[i] === 0 || Q[o + 6] <= dt) { if (stood0 < 0.9) { Q[o + 6] = -Math.random() * 1.5; al3[i] = 0; return; } const a = Math.random() * 6.2832, d = 0.60 * Math.sqrt(Math.random()), s = 0.12 + Math.random() * 0.75; Q[o] = Math.cos(a) * d; Q[o + 1] = 0.05; Q[o + 2] = Math.sin(a) * d; Q[o + 3] = Math.cos(a) * s - Math.sin(a) * 0.5; Q[o + 5] = Math.sin(a) * s + Math.cos(a) * 0.5; Q[o + 4] = 2.6 + Math.random() * 2.2; Q[o + 6] = dt; al3[i] = 0.01; at3(Q[o], Q[o + 1], Q[o + 2]); px[i] = P3[0]; py[i] = P3[1]; }
-      const r = Math.hypot(Q[o], Q[o + 2]) || 1e-3, down = Q[o + 6] > 2.2 + zF[i] * 1.4; let ax = -Q[o + 2] / r * 0.9, az = Q[o] / r * 0.9;      // a slow turn with the rings
-      if (down) { const p = 2.6 + (Q[o + 6] - 2.2) * 1.2; ax -= Q[o] / r * p; az -= Q[o + 2] / r * p; }                                    // called back to the collar
-      Q[o + 3] += ax * dt; Q[o + 5] += az * dt; Q[o + 4] -= 4.3 * dt; Q[o] += Q[o + 3] * dt; Q[o + 1] += Q[o + 4] * dt; Q[o + 2] += Q[o + 5] * dt;
-      if (Q[o + 1] < 0.02 && Q[o + 4] < 0) { const s = -Q[o + 4]; Q[o + 1] = 0.02; Q[o + 4] = s > 0.5 ? s * (0.42 + zF[i] * 0.22) : 0; Q[o + 3] *= 0.8; Q[o + 5] *= 0.8; if (s > 0.9 && Math.hypot(Q[o], Q[o + 2]) > 1.1) { at3(Q[o], 0, Q[o + 2]); land3(P3[0], P3[1], s * P3[2] / 90); } }
-      if (down && r < 0.62 && Q[o + 1] < 0.25) { al3[i] -= dt * 6; if (al3[i] <= 0) { Q[o + 6] = -Math.random() * 1.1; al3[i] = 0; return; } } else al3[i] = Math.min(1, al3[i] + dt * 8);
-      at3(Q[o], Q[o + 1], Q[o + 2]); const ox = px[i], oy = py[i]; px[i] = P3[0]; py[i] = P3[1]; vx[i] = Math.max(-9, Math.min(9, (px[i] - ox) / k)); vy[i] = Math.max(-9, Math.min(9, (py[i] - oy) / k)); szK[i] = P3[2] / 140;
+    const land3 = (x, z, s) => { if (rip.length < 46 && z > BACK && Math.hypot(x, z) > 1.12) rip.push({ x, z, s, t: 0 }); };
+    function round3(i, dt, k) {                  // Q: x y z, vx vy vz, clock (below 0 = still in the gate)
+      const o = i * 7, h = h1(i), g2 = zF[i], sd = side[i]; let x = Q[o], y = Q[o + 1], z = Q[o + 2], u = Q[o + 3], v = Q[o + 4], w = Q[o + 5]; Q[o + 6] += dt; if (Q[o + 6] < 0) { al3[i] = 0; return; }
+      const r = Math.hypot(x, z) || 1e-3; let ax = 0, ay = 0, az = 0;
+      if (ph[i] === 0) {                         // up, and round the name
+        const m = .07 + .36 * h * h + .06 * g2, a = env.a + m, b = env.b + m * .8, ahead = (y + v * .30 - env.y) / b, low = Math.min(1, Math.max(0, (y - .15) / .55)), wide = Math.abs(ahead) < 1 ? a * Math.sqrt(1 - ahead * ahead) : 0, zi = (g2 - .5) * .7;
+        const xd = sd * Math.max(wide, ahead < 0 ? .12 + .30 * h : .15 * h), sw = 2.6 * (1 - low);
+        ax = (xd - x) * 13 * low - u * (1.2 + 4.4 * low) - z / r * sw - x / r * (r - .42) * 3 * (1 - low); az = (zi - z) * 6 * low - w * (1.2 + 3 * low) + x / r * sw - z / r * (r - .42) * 3 * (1 - low); ay = ((wide ? .80 : 1.45) + .65 * g2 - v) * 3.4;
+        if (y > env.y + b + .02 + .32 * h * g2) { ph[i] = 1; hits[i] = 0; u += sd * (.15 + .5 * h1(i + 7)); w = (h1(i + 3) < .80 ? 1 : -.7) * (.45 + 1.15 * h1(i + 5)); v = .45 + .75 * g2; }
+      } else if (ph[i] === 1) {                  // over, and down
+        ay = -2.3; const q = (y - env.y) / (env.b + .08), wide = Math.abs(q) < 1 ? (env.a + .10 + .16 * Math.max(0, z)) * Math.sqrt(1 - q * q) : 0; if (Math.abs(x) < wide) ax = sd * 11; ax -= u * .25; az = -w * .12;
+      } else {                                   // drawn home along the ground
+        const p = 4.6 + 1.6 / Math.max(.5, r); ax = -x / r * p - z / r * 2.4 - u * 1.5; az = -z / r * p + x / r * 2.4 - w * 1.5; ay = -5; if (r < 1.16 && r > .66 && y < .10) v = Math.max(v, .55);        // over the rim
+      }
+      u += ax * dt; v += ay * dt; w += az * dt; const fx = px[i] - mx, fy = py[i] - my, fd = Math.hypot(fx, fy); if (fd < 90 && fd > 1) { const p = 12 * (1 - fd / 90) * dt; u += fx / fd * p; v -= fy / fd * p; }      // your finger
+      x += u * dt; y += v * dt; z += w * dt; if (z < BACK) { z = BACK; w = Math.abs(w) * .5; }
+      if (y < .02 && ph[i]) { if (ph[i] === 2 && r < .68) { al3[i] -= dt * 7; y = Math.max(y, -.12); if (al3[i] <= 0) { born(i, Math.random() * 1.1); return; } }
+        else { const f = -v; y = .02; if (f > .25) { v = f * (.36 + .2 * g2); u *= .82; w *= .82; if (f > 1.1) land3(x, z, f); if (ph[i] === 1 && ++hits[i] > (h > .5 ? 1 : 0)) ph[i] = 2; } else { v = 0; if (ph[i] === 1) ph[i] = 2; } } }
+      else if (ph[i] !== 2 || r >= .68) al3[i] = Math.min(1, al3[i] + dt * 6);
+      Q[o] = x; Q[o + 1] = y; Q[o + 2] = z; Q[o + 3] = u; Q[o + 4] = v; Q[o + 5] = w; at3(x, y, z); const ox = px[i], oy = py[i]; px[i] = P3[0]; py[i] = P3[1]; vx[i] = Math.max(-9, Math.min(9, (px[i] - ox) / k)); vy[i] = Math.max(-9, Math.min(9, (py[i] - oy) / k)); szK[i] = P3[2] / 140;
+      if (env.S) { const S = env.S, qx = (P3[0] - S.x) / S.rx, qy = (P3[1] - S.y) / S.ry, e = Math.sqrt(Math.sqrt(qx * qx * qx * qx + qy * qy * qy * qy)); if (e < 1.35) { Q[o + 3] += (qx < 0 ? -1 : 1) * (1.35 - e) * 26 * dt; const f = Math.max(0, Math.min(1, (e - 1.02) / .16)); szK[i] *= f * f * (3 - 2 * f); } }      // nothing is ever in front of the words, however near the eye it falls
     }
+    function born(i, wait) { const o = i * 7, a = Math.random() * 6.2832, d = .54 * Math.sqrt(Math.random()); ph[i] = 0; side[i] = Math.random() < .5 ? -1 : 1; Q[o] = Math.cos(a) * d; Q[o + 1] = -.02; Q[o + 2] = Math.sin(a) * d; Q[o + 3] = -Math.sin(a) * .5; Q[o + 4] = .6; Q[o + 5] = Math.cos(a) * .5; Q[o + 6] = -wait; al3[i] = 0; if (lens) { at3(Q[o], 0, Q[o + 2]); px[i] = P3[0]; py[i] = P3[1]; } }
+    /** one that has been hanging round the name joins in, from where it is */
+    function join3(i) { const o = i * 7, z = (zF[i] - .5) * .7; at3(0, 1, z); const pm = P3[2]; Q[o] = (px[i] - P3[0]) / pm; Q[o + 1] = Math.max(.05, 1 + (P3[1] - py[i]) / pm); Q[o + 2] = z; Q[o + 3] = vx[i] * 60 / pm * .5; Q[o + 4] = -vy[i] * 60 / pm * .5; Q[o + 5] = (h1(i + 3) < .8 ? 1 : -.7) * (.3 + h1(i + 5)); Q[o + 6] = 0; side[i] = Q[o] < 0 ? -1 : 1; ph[i] = h1(i + 19) < .55 ? 0 : 1; hits[i] = 0; }
     const tgt = [0, 0];
     /* Curl of a smooth potential (two octaves of drifting sines): divergence-free, so it
        moves dots along without bunching them all into one place or tearing them apart --
@@ -134,6 +149,8 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
       cf[0] = (P(x, y + e) - P(x, y - e)) / (2 * e * s) * 0.6; cf[1] = -(P(x + e, y) - P(x - e, y)) / (2 * e * s) * 0.6;
       return cf;
     }
+    /* the name and the line under it, as one smooth stone: an ellipse round both */
+    const roleEl = el.querySelector('.intro-role'); function stone() { const a = word.getBoundingClientRect(), b = roleEl ? roleEl.getBoundingClientRect() : a, l = Math.min(a.left, b.left), r = Math.max(a.right, b.right), t = Math.min(a.top, b.top), m = Math.max(a.bottom, b.bottom); return { x: (l + r) / 2, y: (t + m) / 2, rx: (r - l) / 2 * 1.10 + 10, ry: (m - t) / 2 * 1.32 + 12 }; }
     function frame(now) {
       if (done) return;
       requestAnimationFrame(frame);
@@ -151,15 +168,15 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
       }
       { const pl = place?.(); lens = pl?._S?.on && pl.home ? pl.lens() : null; if (lens && !walking && !blown) { stood0 = pl.genUp; const u = 1;
         const r = word.getBoundingClientRect(), y1 = at3(0, 1.42, 0)[1], ye = Math.min(H - 84, at3(0, 0, 1.15)[1] + 26); if (u > 0) { el.style.setProperty('--wy', (H / 2 + (Math.max(70, y1) - H / 2) * u).toFixed(1) + 'px'); el.style.setProperty('--ry', (r.width * 0.135 + 14).toFixed(1) + 'px'); el.style.setProperty('--ey', (H / 2 + Math.min(W * 0.15, 84) + 64 + (ye - H / 2 - Math.min(W * 0.15, 84) - 64) * u).toFixed(1) + 'px'); }
-        if (!FO.on) { FC.x = r.left + r.width / 2; FC.y = r.top + r.height / 2; } } }
-      const wr = word.getBoundingClientRect(), rx = wr.width / 2 + 10, ry = wr.height / 2 + 8, wx = wr.left + wr.width / 2, wy = wr.top + wr.height / 2;
+        if (!FO.on) { FC.x = r.left + r.width / 2; FC.y = r.top + r.height / 2; } { const S = stone(), q = at3(0, 1.42, 0); env.S = S; env.pm = q[2]; env.a = S.rx / q[2]; env.b = S.ry / q[2]; env.y = 1.42 + (q[1] - S.y) / q[2]; } } }
+      const { x: wx, y: wy, rx, ry } = stone();
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
       if (FO.on) FO.k += (1 - FO.k) * (1 - Math.pow(0.94, k));
       const Dr = G && G.gb.drawn;   // his last frame as drawn (absent on an older engine: the ring alone)
       const gA = lens ? at3(0, 0, 2.7 - lens.oz)[1] : 1e9, gB = lens ? at3(0, 0, 0.8)[1] : 1e9;
       for (let i = 0; i < N; i++) {
-        if (fo[i] && lens && !walking && !blown) { thrown(i, dt, k); continue; }
+        if (lens && !walking && !blown && stood0 > .82) { first ||= now; if (ph[i] === 9 && now - first > 1500 * h1(i + 11)) join3(i); if (ph[i] !== 9) { round3(i, dt, k); continue; } }
         if (szK[i] !== 1 || al3[i] !== 1) { szK[i] += (1 - szK[i]) * (1 - Math.pow(0.9, k)); al3[i] = Math.min(1, al3[i] + dt * 3); if (Math.abs(szK[i] - 1) < 0.01) szK[i] = 1; }
         if (blown && G) {
           /* Onto HIS particle -- without ever throwing away the motion it has.
@@ -228,12 +245,12 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
           // keep off the name -- while he walks through it too (that is what bunches them into
           // strands against him), and gone once he is past it, so the strands flowing back off
           // him do not pile into a box that is no longer there
-          const nx = Math.max(wx - rx, Math.min(px[i], wx + rx)), ny = Math.max(wy - ry, Math.min(py[i], wy + ry));
+          const qxn = (px[i] - wx) / rx, qyn = (py[i] - wy) / ry, qn = Math.hypot(qxn, qyn) || 1e-3, hug = Math.min(rx, ry);
           /* Walking toward you, the name's collider lets go AS THE NAME FADES (the same .35s
              delay and .5s fade the CSS gives the word), so the field falls in on him to be
              walked into, instead of holding a hole the shape of a word nobody can see. */
           const cs = !walking ? 1 : me.api.depth ? Math.max(0, Math.min(1, 1 - (now - walkT0 - rel[i]) / 260)) : me.api.progress() > 0.5 ? 0 : 1;
-          const ex = px[i] - nx, ey = py[i] - ny, ed0 = Math.hypot(ex, ey), ed = cs <= 0 ? 1e9 : ed0;
+          const ex = qxn / rx * hug, ey = qyn / ry * hug, em = Math.hypot(ex, ey) || 1, ed0 = Math.max(0, (qn - 1) * hug), ed = cs <= 0 ? 1e9 : ed0;
           /* LET GO, AND LOSE THE BOX. Dots that were stacked against the name's edges when it
              let go would otherwise walk inward together in four straight rows -- the box drawn a
              second time. So each one released from the edge gets a small random shove, the
@@ -252,7 +269,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
             } else nearB[i] = 0;
           }
           if (ed < 0.5) { const ox = px[i] - wx || 0.1, oy = py[i] - wy, om = Math.hypot(ox, oy); ax += ox / om * maxF[i] * 14 * cs; ay += oy / om * maxF[i] * 14 * cs; }
-          else if (ed < 14) { ax += ex / ed * maxF[i] * 3.5 * (1 - ed / 14) * cs; ay += ey / ed * maxF[i] * 3.5 * (1 - ed / 14) * cs; }
+          else { const skin = 10 + 46 * h1(i); if (ed < skin) { ax += ex / em * maxF[i] * 3.2 * (1 - ed / skin) * cs; ay += ey / em * maxF[i] * 3.2 * (1 - ed / skin) * cs; } }      // (each keeps its own distance, so they never line up)
 
           // flee the finger
           const fx = px[i] - mx, fy = py[i] - my, fd = Math.hypot(fx, fy);
@@ -315,7 +332,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
           }
         }
         px[i] += vx[i] * k; py[i] += vy[i] * k;
-        if (lens && !walking && !blown) { const yF = gA + (gB - gA) * zF[i]; if (py[i] > yF) { if (vy[i] > 1.2) land3(px[i], yF, vy[i] / 5); py[i] = yF; if (vy[i] > 0) vy[i] *= -0.5; vx[i] += (Math.random() - 0.5) * 1.5; } }
+        if (lens && !walking && !blown) { const yF = gA + (gB - gA) * zF[i]; if (py[i] > yF) { py[i] = yF; if (vy[i] > 0) vy[i] *= -0.5; vx[i] += (Math.random() - 0.5) * 1.5; } }
       }
       // two passes, one fill each: neutral dots, then the accent ones on top
       // round dots, as he draws them; they grow to his size as they arrive
@@ -369,9 +386,11 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
       };
       gF.setTransform(dpr, 0, 0, dpr, 0, 0); gF.clearRect(0, 0, W, H);
       cv.style.opacity = blown ? String(1 - 0.55 * grow) : '';   // the whole layer at once, so beads that overlap do not add up to putty
-      if (lens && !blown) {                      // the wet: what hangs over it lies in it, and where one lands a ring runs out
-        const fade = walking ? Math.max(0, 1 - (now - walkT0) / 500) : 1; if (fade > 0) for (const h of [0, 1]) { g0.fillStyle = h ? core : rim; g0.globalAlpha = 0.20 * fade; g0.beginPath(); for (let i = 0; i < N; i++) { if (hot[i] !== h || !fo[i] || al3[i] <= 0) continue; const o = i * 7; if (Q[o + 6] < 0 || Q[o + 1] > 0.45 || Math.hypot(Q[o], Q[o + 2]) < 1.06) continue; at3(Q[o], 0, Q[o + 2]); const w = qs(i) * (1.2 + Q[o + 1] * 5); g0.moveTo(P3[0] + w, P3[1]); g0.ellipse(P3[0], P3[1], w, w * 0.26, 0, 0, 6.2832); } g0.fill(); }
-        g0.lineWidth = 1.1; g0.strokeStyle = '#efe6cf'; for (let j = rip.length - 1; j >= 0; j--) { const q = rip[j]; q.t += dt * 1.9; if (q.t >= 1) { rip.splice(j, 1); continue; } g0.globalAlpha = 0.6 * (1 - q.t) * fade; const w = 3 + Math.min(1.8, q.s) * 20 * q.t; g0.beginPath(); g0.ellipse(q.x, q.y, w, w * 0.24, 0, 0, 6.2832); g0.stroke(); } g0.globalAlpha = 1;
+      if (lens && !blown) {                      // the wet: each one's light under it, and where one lands a ring runs out, both lying IN the floor
+        const fade = walking ? Math.max(0, 1 - (now - walkT0) / 500) : 1; if (fade > 0) {
+          for (const h of [0, 1]) { g0.fillStyle = h ? core : rim; g0.globalAlpha = 0.17 * fade; g0.beginPath(); for (let i = 0; i < N; i++) { if (hot[i] !== h || !ph[i] || ph[i] === 9 || al3[i] <= 0) continue; const o = i * 7, y = Q[o + 1]; if (y > 0.40 || Math.hypot(Q[o], Q[o + 2]) < 1.08) continue; at3(Q[o], 0, Q[o + 2] + .12); const yb = P3[1]; at3(Q[o], 0, Q[o + 2]); const w = qs(i) * (1.15 + y * 4); g0.moveTo(P3[0] + w, P3[1]); g0.ellipse(P3[0], P3[1], w, w * Math.max(.08, (yb - P3[1]) / (.12 * P3[2])), 0, 0, 6.2832); } g0.fill(); }
+          g0.strokeStyle = '#e9e2cc'; for (let j = rip.length - 1; j >= 0; j--) { const q = rip[j]; q.t += dt * 1.5; if (q.t >= 1) { rip.splice(j, 1); continue; } for (const lag of [0, .26]) { const t = q.t - lag; if (t <= 0) continue; const R = .03 + Math.min(.34, .13 * q.s) * Math.sqrt(t); g0.globalAlpha = (lag ? .20 : .38) * (1 - q.t) * (1 - q.t) * fade; g0.beginPath(); for (let a = 0; a <= 26; a++) { const c = a / 26 * 6.2832, z = q.z + Math.sin(c) * R; at3(q.x + Math.cos(c) * R, 0, Math.max(BACK, z)); a ? g0.lineTo(P3[0], P3[1]) : g0.moveTo(P3[0], P3[1]); } g0.lineWidth = Math.max(.6, P3[2] * .007 * (1 - t * .6)); g0.stroke(); } } g0.globalAlpha = 1;
+        }
       }
       if (lock < 1) for (const L of [0, 1]) for (const h of [0, 1]) {
         const g = L ? gF : g0;
@@ -384,7 +403,9 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
           const s = qs(i), x = qx(i), y = qy(i);
           g.moveTo(x + s, y); g.arc(x, y, s, 0, 6.2832);
         }
-        g.fill();
+        g.fill(); g.fillStyle = h ? '#ffd795' : '#f6f1e2'; g.beginPath();      // the lit side
+        for (let i = 0; i < N; i++) { if (hot[i] !== h || front[i] !== L) continue; const s = qs(i); if (s < 1.1) continue; const x = qx(i) - s * .17, y = qy(i) - s * .22; g.moveTo(x + s * .70, y); g.arc(x, y, s * .70, 0, 6.2832); }
+        g.fill(); g.fillStyle = h ? core : rim;
         // the few mid-crossfade: on this layer at their share of it
         for (let i = 0; i < N; i++) {
           if (hot[i] !== h || front[i] !== 2) continue;

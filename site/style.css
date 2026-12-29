@@ -1119,8 +1119,8 @@ h3.sub { font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: upp
 .tr-name img { margin: 0 0 0 -18px; max-height: clamp(96px, 17vh, 180px); }
 
 /* 'tap me to talk' hangs beside his head on the platform, clear of the sign */
-body.at-home.station #home-stage #mini.hero .mini-hint:not([hidden]) { left: 50%; bottom: 95%; translate: -50% 0; color: var(--cream); text-shadow: 0 1px 6px #000; }
-body.station #hero .role { color: var(--cream); opacity: .8; text-shadow: 0 1px 5px #000, 0 0 12px #000; }
+body.at-home.station #home-stage #mini.hero .mini-hint:not([hidden]) { left: 50%; bottom: 95%; translate: -50% 0; color: var(--cream); paint-order: stroke fill; -webkit-text-stroke: 3px #0c1011; text-shadow: 0 0 9px #0a0d0e; }
+body.station #hero .role { color: var(--cream); opacity: 1; paint-order: stroke fill; -webkit-text-stroke: 4px #0c1011; text-shadow: 0 0 9px #0a0d0e, 0 0 18px #0a0d0e; }
 body.station-stage #glorb { background: none !important; } body.station-stage #glorb canvas.glorb-c, body.station-stage #glorb canvas.weave { opacity: 0 !important; }
 body.station-stage .stage-frame, body.station-stage .about-floor { display: none !important; }
 

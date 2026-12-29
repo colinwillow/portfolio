@@ -1,8 +1,8 @@
 // TALKING TO THE CAST. Somebody on the deck, their own voice and their own mind: the same Worker as
 // mini-Colin, asked as a different person (glorp/worker/cast/<slug>.md says who each of them is and
 // which voice they have -- never here). They say hello first, then listen; the text box is always there.
-import { createBrain, voice } from './colin.js?v=6964c6a3';
-import { ears } from './ears.js?v=9d34b623';
+import { createBrain, voice } from './colin.js?v=1965eb20';
+import { ears } from './ears.js?v=45e1371c';
 import { speakBuffer, hush, mouth, JAW } from './speech.js?v=86e3fd1c';
 
 export const TALKERS = new Set(["barkeep", "bug", "clancy", "cyanide", "eddie", "gloria", "grim", "grumbo", "havoc", "honey", "korajin-heroine", "kuro", "mabel", "murray", "peaches", "r0-h4", "relic", "roach", "rodeo", "sn-barkeep", "sn-karen", "sn-santa", "sn-skip", "walter", "zap", "colin"]);
