@@ -13,6 +13,7 @@
 // here, the page moves at once, and he talks about it while it does.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { paint, alone } from './ink.js?v=66f95e0c';
 import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=b9df0f9e';
 import { mouth, speakBuffer, hush, VISEME, JAW } from './speech.js?v=86e3fd1c';
 
@@ -147,7 +148,7 @@ export function createMiniColin({ go, known, items, pageOf }) {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 0.01, 50);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 0.01, 50); camera.layers.enable(1);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x80766c, 2.4));
   const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(1.5, 3, 3); scene.add(key);
 
@@ -403,7 +404,7 @@ export function createMiniColin({ go, known, items, pageOf }) {
         f.infl[i] = k === 'colinhead' ? 1 : f.infl[i] + (target - f.infl[i]) * (1 - Math.exp(-28 * dt));
       }
     }
-    renderer.render(scene, camera);
+    alone(canvas.width, canvas.height, renderer.getPixelRatio()); renderer.render(scene, camera);
   }
 
   loadCharacter(new URL('../models/colin.glb', import.meta.url).href).then(c => {
@@ -436,6 +437,7 @@ export function createMiniColin({ go, known, items, pageOf }) {
     c.model.position.x -= (box.min.x + box.max.x) / 2;
     const dist = h * 0.62 / Math.tan(camera.fov * Math.PI / 360);
     camera.position.set(0, h * 0.62, dist); camera.lookAt(0, h * 0.5, 0); camera.userData.h = h;
+    paint(c.model, { unit: h / 1.75, calm: /head|eye|teeth/i });          // drawn, like everybody on the train
     size(); dock.classList.remove('loading');
     frame();
   }).catch(err => { console.warn('mini colin', err); dock.remove(); dead = true; });

@@ -2,6 +2,7 @@
 // one tap away, and the numbers read off the file in your own browser.
 // That last part is the pitch -- a spec sheet you can check, not a claim.
 
+import { paint, alone, U } from './ink.js?v=66f95e0c';
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=b9df0f9e';
 
@@ -29,12 +30,12 @@ export function mountViewer(host, { url, prefer = [], anim = null, borrow = null
     </div>`;
   const canvas = host.querySelector('canvas');
   const status = host.querySelector('.viewer-status');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100); camera.layers.enable(1);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8078, 2.2));
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(2, 4, 3); scene.add(key);
   const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(-3, 2, -3); scene.add(rim);
@@ -53,7 +54,7 @@ export function mountViewer(host, { url, prefer = [], anim = null, borrow = null
 
   const turn = new THREE.Group(); scene.add(turn);
   const orbit = { yaw: 0.5, pitch: 0.12, dist: 1, auto: true, target: new THREE.Vector3(), h: 1 };
-  let ch = null, dead = false, raf = 0, last = performance.now();
+  let ch = null, ink = null, dead = false, raf = 0, last = performance.now();
 
   function size() {
     const r = canvas.parentElement.getBoundingClientRect();
@@ -93,14 +94,14 @@ export function mountViewer(host, { url, prefer = [], anim = null, borrow = null
       orbit.target.x + Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * R,
       orbit.target.y + Math.sin(orbit.pitch) * R,
       orbit.target.z + Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * R);
-    camera.lookAt(orbit.target);
+    camera.lookAt(orbit.target); if (ink) { U.uT.value = now / 1000; alone(canvas.width, canvas.height, renderer.getPixelRatio()); }
     renderer.render(scene, camera);
   }
   raf = requestAnimationFrame(frame);
 
   function destroy() {
     dead = true; cancelAnimationFrame(raf); ro.disconnect();
-    scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { m.map?.dispose(); m.dispose(); }); });
+    scene.traverse(o => { o.geometry?.dispose(); [].concat(o.material || []).forEach(m => { (m.map || m._map)?.dispose(); m._em?.dispose(); m.dispose(); }); });
     renderer.dispose();
   }
 
@@ -123,7 +124,7 @@ export function mountViewer(host, { url, prefer = [], anim = null, borrow = null
     const f = facing(c.model);
     orbit.yaw = Math.atan2(f.x, f.z) + 0.45;
     orbit.auto = false; setTimeout(() => { if (!ptrs.size && !touched) orbit.auto = true; }, 2600);
-    disc.scale.setScalar(h * 0.42);
+    disc.scale.setScalar(h * 0.42); if (!print) { ink = paint(c.model, { unit: h / 1.75, shadow: true }); disc.visible = false; }     // drawn, like everybody on the train
     status.remove();
 
     const bytes = performance.getEntriesByName(new URL(url, document.baseURI).href)[0]?.encodedBodySize;

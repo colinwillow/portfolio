@@ -61,6 +61,22 @@ def nose():                                   # the front of the train, and turn
     for k in range(5): t = .34 + k * .03; tube([on(t, (14 + j) / 40) for j in range(13)], .014, 6)
     box(-3.6, 0, -.75, 6.2, 3.0, .3, bevel=.06, seg=2); return join()
 
+def pendant():                                # a works lamp on a cord; the origin is where it hangs from
+    tube([(0, 0, 0), (0, 0, -.42)], .012, 6); lathe([(0, .0), (.06, .0), (.06, -.03), (0, -.03)], axis='z', n=20)
+    lathe([(0, -.40), (.05, -.41), (.055, -.50), (.085, -.52), (.10, -.56), (.33, -.74), (.35, -.79), (.335, -.79), (.315, -.745), (.09, -.58), (0, -.56)], axis='z', n=36, bevel=.004)
+    lathe([(0, -.60), (.05, -.61), (.085, -.68), (.08, -.74), (.04, -.78), (0, -.785)], axis='z', n=20, m='l')
+    for i in range(3): a = i * math.tau / 3; tube(bez((math.cos(a) * .11, math.sin(a) * .11, -.6), (math.cos(a) * .15, math.sin(a) * .15, -.75), (math.cos(a) * .06, math.sin(a) * .06, -.84), (0, 0, -.85), n=8), .007, 5)
+    return join()
+def pillar():                                 # a riveted steel column on the platform, with its cables and a bulkhead lamp
+    for y in (-.16, .16): box(0, y, 2.5, .42, .035, 4.7, bevel=.008)
+    box(0, 0, 2.5, .035, .32, 4.7, bevel=.006); prism([(-.34, 0), (.34, 0), (.34, .16), (.26, .26), (-.26, .26), (-.34, .16)], -.34, .34, bevel=.02, seg=2)
+    for z in (.62, 1.9, 3.2, 4.3): box(0, -.19, z, .46, .025, .2, bevel=.008); [bolt(x, -.205, z + dz, .02) for x in (-.18, -.06, .06, .18) for dz in (-.055, .055)]
+    for i in range(22): [bolt(sx * .17, -.18, .85 + i * .16, .013) for sx in (-1, 1)]
+    for k, (x, r) in enumerate(((.27, .03), (.335, .018), (.375, .018))): tube([(x, .02, .3), (x, .02, 4.8)], r, 8); [lathe([(r, -.02), (r + .012, -.016), (r + .012, .016), (r, .02)], (x, .02, z), 'z', 10) for z in (1.1, 2.4, 3.7)]
+    for sx in (-1, 1): prism([(-.05, 4.0), (-.05, 4.7), (-1.0, 4.7), (-1.0, 4.62), (-.2, 4.35)], sx * .13 - .02, sx * .13 + .02, bevel=.01)
+    box(-.0, -.25, 2.72, .2, .1, .34, bevel=.03, seg=2); lathe([(0, 0), (.07, 0), (.085, -.02), (.07, -.09), (0, -.11)], (0, -.3, 2.72), 'y', 20, m='l'); [tube([(-.09, -.3, 2.72 + d), (0, -.43, 2.72 + d), (.09, -.3, 2.72 + d)], .008, 5) for d in (-.05, .05)]
+    box(0, -.21, 1.42, .34, .02, .5, bevel=.01); box(0, -.222, 1.42, .28, .01, .44, bevel=.004); return join()
+
 # ---- the centrepieces ----
 def korajin():                                # a moon gate: a lattice ring held in jointed timber
     cz = 1.95; ring(0, cz, 1.36, 1.5, -.12, .12, 72, bevel=.014, seg=2); ring(0, cz, 1.3, 1.36, -.06, .06, 72, bevel=.006); ring(0, cz, 1.53, 1.62, -.05, .05, 72, bevel=.008); tube([(math.cos(a) * 1.29, -.0, cz + math.sin(a) * 1.29) for a in (i / 72 * math.tau for i in range(72))], .012, 6, True, m='a')
@@ -166,7 +182,7 @@ def strays():                                 # a planetarium: rings and worlds 
     lathe([(math.sin(k / 24 * math.pi) * .42, math.cos(k / 24 * math.pi) * .42) for k in range(25)], (0, 0, cz), 'z', 48); [lathe([(.421 * math.sin(b), .421 * math.cos(b)), (.436 * math.sin(b + .02), .436 * math.cos(b + .02)), (.421 * math.sin(b + .05), .421 * math.cos(b + .05))], (0, 0, cz), 'z', 48) for b in (.5, .9, 1.3, 1.7, 2.1, 2.5)]
     lathe([(0, .12), (.5, .12), (.62, .06), (.66, 0)], n=48, axis='z'); lathe([(.13, .1), (.07, .24), (.05, .5), (.075, .56), (.05, .62), (.04, 1.7)], n=24, axis='z'); return join()
 
-ALL = {'nose': (nose, 1024, None), 'portal': (portal, 1024, None), 'bogie': (bogie, 1024, None), 'wheel': (wheel, 512, None), 'bench': (bench, 512, None), 'korajin': (korajin, 1536, 0), 'cyanide': (cyanide, 1536, 0), 'machines': (machines, 1536, 0), 'goal-hogs': (goalhogs, 1536, 0), 'silent-night-shift': (night, 1024, 0), 'gear-a': (lambda: gear(.78, 36, .09), 1024, 1), 'gear-b': (lambda: gear(.52, 24, .09, 4), 512, 1), 'gear-c': (lambda: gear(.26, 12, .11, 3, .3), 512, 1), 'zap-n-clancy': (weird, 1536, 0), 'strays': (strays, 1024, 0)}
+ALL = {'pendant': (pendant, 512, None), 'pillar': (pillar, 1024, None), 'nose': (nose, 1024, None), 'portal': (portal, 1024, None), 'bogie': (bogie, 1024, None), 'wheel': (wheel, 512, None), 'bench': (bench, 512, None), 'korajin': (korajin, 1536, 0), 'cyanide': (cyanide, 1536, 0), 'machines': (machines, 1536, 0), 'goal-hogs': (goalhogs, 1536, 0), 'silent-night-shift': (night, 1024, 0), 'gear-a': (lambda: gear(.78, 36, .09), 1024, 1), 'gear-b': (lambda: gear(.52, 24, .09, 4), 512, 1), 'gear-c': (lambda: gear(.26, 12, .11, 3, .3), 512, 1), 'zap-n-clancy': (weird, 1536, 0), 'strays': (strays, 1024, 0)}
 if __name__ == '__main__':
     n = sys.argv[1]; f, size, kind = ALL[n]; reset(); o = f(); tris = sum(len(p.vertices) - 2 for p in o.data.polygons); print(n, 'TRIS', tris, flush=True); c = sum((Vector(b) for b in o.bound_box), Vector()) / 8; ext = max(o.dimensions)
     if 'look' in sys.argv: soft(c); emit(bk.LIT, 5); emit(bk.ACC, 2); preview(o, f'/tmp/claude-0/s/955146957699/scratchpad/pv_{n}.png', (c.x + ext * .5, c.y - ext * 1.75, c.z + ext * .25), c, 45, res=(700, 560))

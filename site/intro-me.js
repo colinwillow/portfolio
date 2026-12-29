@@ -3,6 +3,7 @@
 // (a few circles in screen px: head, chest, hips, and the two hands) so the
 // particles can be shoved out of his way. When he has walked off the right he
 // takes his canvas with him.
+import { paint, alone } from './ink.js?v=66f95e0c';
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=b9df0f9e';
 
@@ -65,11 +66,11 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.05, 100);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.05, 100); camera.layers.enable(1);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x6a6070, 2.3));
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-2, 3, 3); scene.add(key);
   const rim = new THREE.DirectionalLight(0xb488ff, 1.6); rim.position.set(2, 2, -3); scene.add(rim);
-  scene.add(c.model);
+  scene.add(c.model); paint(c.model, { unit: h / 1.75, calm: /head|eye|teeth/i });      // the same ink as the Colin he hands over to
   if (mode === 'depth') {
     /* OUT OF THE FOG: his far distance fades into the page's own colour, so he condenses out
        of the background rather than being a small man standing on it. */
@@ -180,7 +181,7 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
       if (idle && !stood && t > walkT + STOP * 0.35) { stood = true; play(c.mixer, idle, { fade: STOP * 0.65 }); }
     } else c.model.position.x = x0 + (x1 - x0) * Math.min(1, t / dur);
     c.mixer.update(dt);
-    renderer.render(scene, camera);
+    alone(cv.width, cv.height, renderer.getPixelRatio()); renderer.render(scene, camera);
     silhouette();
     const sx = depth ? lastX : (c.model.position.x / (span * 2) + 0.5) * W;          // his screen speed, px per 60 Hz frame
     bodyVx = dt > 0 ? (sx - lastX) / (dt * 60) : 0; lastX = sx;

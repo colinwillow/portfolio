@@ -1,11 +1,12 @@
 // THE TRAIN: the Characters stage. One long train that never stops; every game is a car,
 // and its characters live in it. Pick a game and the camera runs along the train to its car,
 // the car's side unfolds (each panel folds in half, swings up over the roof, and the lower
-// row drops to make a deck), and the horizon outside bends into that game's own. Tap someone and they step out onto the deck; tap
+// row drops to make a deck), and the lamps of that car come up. Tap someone and they step out onto the deck; tap
 // them again and they react; drag to spin them.
 //
-// THE LOOK is graphite and light: the carriage and the centrepieces are modelled and lit in
-// Blender (tools/train), a car's only colour is its accent, and the characters carry the rest.
+// THE LOOK is Silent Night Shift's ink (ink.js): two torn tones, drawn lines, lamps as pools, in a
+// station under the ground with water on the platform (train-look.js). A car's only colour is its
+// accent, and the characters carry the rest.
 //
 // It keeps the old line-up's interface (createLineup's api) so the page drives it the same way.
 //
@@ -17,9 +18,10 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=b9df0f9e';
 import { CARS, IN } from './train-cars.js?v=72f45695';
-import { fleet, mesh, outside, studio, tickLook } from './train-look.js?v=9ae9dffd';
+import { paint, lamps, U } from './ink.js?v=66f95e0c';
+import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=4ca50f62';
 
-export const TRAIN = { fov: 32, gap: 1.5, speed: 10, tex: 512, par: 3, keep: 3, high: [6.9, 5.7], look: 1.62, panel: 1.3 };
+export const TRAIN = { fov: 32, gap: 1.5, speed: 10, tex: 512, par: 3, keep: 3, high: [7.0, 6.1], look: 1.28, panel: 1.3, glass: 0.5 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), ease = t => t * t * (3 - 2 * t), back = t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 const abs = u => new URL('../' + u, import.meta.url).href;
@@ -36,7 +38,7 @@ function shrink(model) {                      // textures down to what the camer
    grouped into chunks (by a coarse grid) and each chunk gets a centre and a random number: `uAsm`
    from 0 to 1 flies every chunk in from around it and turns it home. */
 function chunky(model, size) {
-  const u = { value: 0 }, s = { value: size };
+  const u = { value: 0 };
   model.traverse(o => {
     if (!o.isMesh) return; if (o.geometry.index) o.geometry = o.geometry.toNonIndexed(); const g = o.geometry, P = g.attributes.position, n = P.count, cell = size / 5.5, ids = new Map(), of = new Int32Array(n / 3), sum = [];
     for (let i = 0; i < n; i += 3) { const c = [0, 0, 0]; for (let j = 0; j < 3; j++) { c[0] += P.getX(i + j) / 3; c[1] += P.getY(i + j) / 3; c[2] += P.getZ(i + j) / 3; }
@@ -44,14 +46,6 @@ function chunky(model, size) {
     const C = new Float32Array(n * 3), R = new Float32Array(n * 3), rand = sum.map(() => [Math.random(), Math.random(), Math.random()]);
     for (let i = 0; i < n; i++) { const k = of[i / 3 | 0]; for (let a = 0; a < 3; a++) { C[i * 3 + a] = sum[k][a] / sum[k][3]; R[i * 3 + a] = rand[k][a]; } }
     g.setAttribute('aC', new THREE.BufferAttribute(C, 3)); g.setAttribute('aR', new THREE.BufferAttribute(R, 3));
-    for (const m of [].concat(o.material)) { m.onBeforeCompile = sh => { sh.uniforms.uAsm = u; sh.uniforms.uSize = s;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-attribute vec3 aC, aR; uniform float uAsm, uSize;
-mat3 turn(vec3 a, float t){ float s = sin(t), c = cos(t), k = 1. - c; a = normalize(a); return mat3(k*a.x*a.x+c, k*a.x*a.y+a.z*s, k*a.x*a.z-a.y*s, k*a.x*a.y-a.z*s, k*a.y*a.y+c, k*a.y*a.z+a.x*s, k*a.x*a.z+a.y*s, k*a.y*a.z-a.x*s, k*a.z*a.z+c); }`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-float q = 1. - smoothstep(aR.x * .55, aR.x * .55 + .45, uAsm);
-if (q > 0.) { vec3 o = aC * 1.1 + (aR - .5) * uSize * 2.4; transformed = turn(aR - .45, q * (4. + aR.y * 6.)) * (transformed - aC) * (1. - q * .55) + aC + o * q * q; }`); };
-      m.customProgramCacheKey = () => 'chunky'; }
   });
   return u;
 }
@@ -59,23 +53,33 @@ if (q > 0.) { vec3 o = aC * 1.1 + (aR - .5) * uSize * 2.4; transformed = turn(aR
 // ---- the outside of a car: graphite, a few drawn lines, and its name, across every folding panel --------
 function livery(car) {
   const c = document.createElement('canvas'), W = c.width = 2048, H = c.height = Math.round(2048 * IN.high / car.L), g = c.getContext('2d'), sq = (x, y, s) => g.strokeRect(x - s / 2, y - s / 2, s, s);
-  const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#43444b'); q.addColorStop(0.55, '#2b2c31'); q.addColorStop(1, '#1b1b1f'); g.fillStyle = q; g.fillRect(0, 0, W, H);
+  
   g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = 1.5; for (const [x, s] of [[W * 0.9, 1], [W * 0.1, -1]]) for (let i = 0; i < 22; i++) { g.save(); g.translate(x, H * 0.5); g.rotate(i * 0.075 * s); sq(0, 0, H * (0.12 + i * 0.075)); g.restore(); }   // the site's turning squares
   g.fillStyle = car.acc; g.fillRect(0, H * 0.822, W, H * 0.009); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(0, H * 0.845, W, H * 0.003);
   const t = car.name.toUpperCase(); let s = H * 0.40; const f = () => { g.font = `800 ${s}px "Inter Tight", system-ui, sans-serif`; try { g.letterSpacing = s * 0.02 + 'px'; } catch {} }; f(); const w0 = g.measureText(t).width; if (w0 > W * 0.62) { s *= W * 0.62 / w0; f(); }
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#eeece8'; g.fillText(t, W / 2, H * 0.47);
   g.font = `500 ${H * 0.045}px "JetBrains Mono", ui-monospace, monospace`; try { g.letterSpacing = H * 0.01 + 'px'; } catch {} g.fillStyle = 'rgba(238,236,232,.55)'; g.fillText(`CAR ${String(CARS.indexOf(car) + 1).padStart(2, '0')}   /   ${car.cast.length} ABOARD`, W / 2, H * 0.735);
-  const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 4; return x;
+  const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.NoColorSpace; x.anisotropy = 4; return x;
+}
+
+/* A MACHINE ARRIVES AS HUNDREDS OF LOOSE PARTS: poured together, one piece per paint, so it is drawn in one go */
+function pour(model) {
+  model.updateMatrixWorld(true); const inv = model.matrixWorld.clone().invert(), by = new Map();
+  model.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || Array.isArray(o.material) || !o.visible) return; if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); });
+  if ([...by.values()].every(l => l.length < 2)) return;
+  const made = [...by].map(([mat, l]) => { const G = l.map(o => { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld)); if (!g.attributes.normal) g.computeVertexNormals(); return g; }), total = G.reduce((t, g) => t + g.attributes.position.count, 0), out = new THREE.BufferGeometry();
+    for (const [n, z] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(total * z); let at = 0; for (const g of G) { const q = g.attributes[n], c = g.attributes.position.count; if (q) for (let i = 0; i < c; i++) for (let k = 0; k < z; k++) a[at + i * z + k] = q.getComponent(i, k); at += c * z; } out.setAttribute(n, new THREE.BufferAttribute(a, z)); }
+    l.forEach(o => o.geometry.dispose()); return new THREE.Mesh(out, mat); });
+  model.clear(); made.forEach(m => model.add(m));
 }
 
 export function createTrain(host, assets, { onPick = () => {}, onCar = () => {}, colin = null } = {}) {
   const cv = document.createElement('canvas'); cv.className = 'lineup train off'; document.body.appendChild(cv);
   const ui = document.createElement('div'); ui.className = 'train-ui off'; document.body.appendChild(ui);
-  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-  let dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); renderer.toneMapping = THREE.NeutralToneMapping;
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, stencil: true });
+  let dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(TRAIN.fov, 1, 0.12, 140); scene.add(camera);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x4a4a55, 2.3), key = new THREE.DirectionalLight(0xfffaf2, 2.3), rim = new THREE.DirectionalLight(0xffffff, 2.4); scene.add(hemi, key, key.target, rim, rim.target);   // for the people only; the train's own light is baked
-  const spot = new THREE.PointLight(0xffffff, 2.2, 7, 1.8); scene.add(spot); const env = studio(renderer);
+  camera.layers.enable(1);                      // (1 = what the wet floor does not show: ink, shadows, the floor itself)
   const bySlug = new Map(assets.map(a => [a.slug, a]));
   const S = { on: false, paused: false, dead: false, ground: 0, below: 14, restH: 0, exitUntil: 0, car: -1, sel: null, x: 0, wantX: 0, fling: 0, drag: null, roll: 0, t: 0, fly: null, cam: null, k: 1, spin: 0 };
 
@@ -91,15 +95,24 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   const trainEnd = at - TRAIN.gap;
   const carAt = x => { let b = 0; cars.forEach((c, i) => { if (x > c.x0 - TRAIN.gap / 2) b = i; }); return b; };
 
+  // ---- the lamps: dark first, then one bright place in every car, a warm one or two beside it, and a post between the cars ----
+  const LAMPS = [], posts = [], TUBE = [0.98, 1.02, 0.90], AMBER = [1.10, 0.78, 0.44], WHITE = [1.10, 1.03, 0.86];
+  for (const c of cars) { const q = c.def.piece, n = Math.round(c.L / IN.bay), k = rawC(c.def.acc), i0 = clamp(Math.round((c.def.stop ?? q.x) / IN.bay - 0.5), 0, n - 1);
+    for (let i = 0; i < n; i++) { const d = Math.abs(i - i0), x = c.x0 + (i + 0.5) * IN.bay; if (d % 2) continue; LAMPS.push({ at: [x, 3.30, 0.75], r: d ? 3.25 : 3.95, c: d ? (d % 4 ? AMBER : TUBE) : WHITE, k: 1, hang: 1, air: d ? 0.8 : 1.15, sick: d === 4 }); }
+    LAMPS.push({ at: [c.x0 + q.x + 1.3, 1.9, q.z + 0.5], r: 1.9, c: [k.x * 1.15 + 0.05, k.y * 1.15 + 0.05, k.z * 1.15 + 0.05], k: 1, acc: 1 }); posts.push(c.x0 - TRAIN.gap / 2); }
+  posts.push(trainEnd + TRAIN.gap / 2); for (const x of posts) LAMPS.push({ at: [x, 2.72, 4.2], r: 2.9, c: AMBER, k: 1 });
+  const hung = LAMPS.filter(l => l.hang), air = cones(scene, hung);
+
   // ---- the train itself: bays, doorways, bogies and wheels, each a fleet along the whole length ----
-  const fleets = [], at4 = (x, y = 0, z = 0) => new THREE.Matrix4().makeTranslation(x, y, z); let roller = null;
+  const fleets = [], at4 = (x, y = 0, z = 0) => new THREE.Matrix4().makeTranslation(x, y, z);
   { const bays = [], ends = [], starts = [], bog = [], whl = [], seats = [];
     for (const c of cars) { const acc = c.def.acc, n = Math.round(c.L / IN.bay); for (let i = 0; i < n; i++) bays.push({ x: c.x0 + (i + 0.5) * IN.bay, w: 1.5, m: at4(c.x0 + i * IN.bay), acc });
       starts.push({ x: c.x0, w: 1, m: at4(c.x0), acc }); ends.push({ x: c.x0 + c.L, w: 1, m: at4(c.x0 + c.L), acc });
       for (const b of [2.0, c.L - 2.0]) { bog.push({ x: c.x0 + b, w: 2, m: at4(c.x0 + b), acc }); for (const e of [-0.95, 0.95]) for (const z of [1.42, -1.42]) whl.push({ x: c.x0 + b + e, w: 1, m: at4(c.x0 + b + e, -0.78, z), acc }); }
       const sit = def => def.sit && !def.y; for (const p of c.def.cast) if (sit(p)) seats.push({ x: c.x0 + p.x, w: 1, m: at4(c.x0 + p.x, 0, -1.03), acc }); }
     const add = (n, l, o) => fleet(scene, n, l, o).then(f => { if (!S.dead) fleets.push(f); return f; }).catch(e => console.warn('train', n, e));
-    add('module', bays); add('portal', ends); add('portal', starts, { mirror: true }); add('bogie', bog); add('bench', seats); add('wheel', whl).then(f => { roller = f; });
+    add('module', bays); add('portal', ends); add('portal', starts, { mirror: true }); add('bogie', bog, { low: true }); add('bench', seats); add('wheel', whl, { low: true });
+    add('pendant', LAMPS.filter(l => l.hang).map(l => ({ x: l.at[0], w: 1, m: at4(l.at[0], l.at[1] + 0.70, l.at[2]), acc: '#ffffff' }))); add('pillar', posts.map(x => ({ x, w: 1, m: at4(x, 0, 4.7), acc: '#ffffff' })));
     for (const [x, sx] of [[0, 1], [trainEnd, -1]]) mesh('nose', '#eeece8').then(m => { m.position.x = x; m.scale.x = sx; scene.add(m); }).catch(() => {}); }
 
   const panelGeo = (() => { const r = 0.028, h = 0.5 - r, s = new THREE.Shape([[-0.5 + r, -h], [h, -h], [h, h], [-h, h]].map(p => new THREE.Vector2(...p))), g = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelThickness: 0.25, bevelSize: r, bevelSegments: 2, steps: 1 }).translate(0, 0, -0.25), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; for (let i = 0; i < P.count; i++) N.getZ(i) > 0.4 ? U.setXY(i, P.getX(i) + 0.5, P.getY(i) + 0.5) : U.setXY(i, -9, 0); return g; })();
@@ -108,13 +121,11 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     mesh(car.def.key, car.def.acc).then(m => { m.position.set(q.x, 0.005, q.z); m.scale.setScalar(q.s || 1); car.body.add(m); car.piece = m; }).catch(e => console.warn('train', car.def.key, e));
     if (car.def.key === 'silent-night-shift') for (const [n, x, y, d] of [['gear-a', -0.42, 2.42, 1], ['gear-b', 0.72, 1.80, -1.5], ['gear-c', 0.70, 2.585, 3]]) mesh(n, car.def.acc2).then(m => { m.position.set(q.x + x, y, q.z - 0.12 + (n === 'gear-c' ? 0.03 : 0)); m.userData.w = d; (car.gears ||= []).push(m); car.body.add(m); }).catch(() => {});
     const n = car.cols = Math.round(car.L / TRAIN.panel), w = car.L / n, rows = [1.36, 1.28, IN.high - 2.64], uv = [];
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.1, map: livery(car.def), envMap: env, envMapIntensity: 0.35 });
-    mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = uv.x < -1. ? vec2(.002, .3) : uv * aUv.zw + aUv.xy;'); };
-    mat.customProgramCacheKey = () => 'panel';
+    const mat = panelMaterial(livery(car.def), car.def.acc);
     const g = panelGeo.clone(), pm = car.panels = new THREE.InstancedMesh(g, mat, n * 3); pm.frustumCulled = false;
     const y0 = [IN.high - rows[0], rows[2], 0]; for (let r = 0; r < 3; r++) for (let i = 0; i < n; i++) uv.push(i / n, y0[r] / IN.high, 1 / n, rows[r] / IN.high);
     g.setAttribute('aUv', new THREE.InstancedBufferAttribute(new Float32Array(uv), 4)); car.pw = w; car.rows = rows; car.body.add(pm); fold(car, 0);
-    if (car.def.sleigh) { const q = car.def.sleigh; loadCharacter(abs(q.glb)).then(({ model }) => { shrink(model); const b = skinnedBounds(model), z = b.getSize(V()), k2 = q.len / Math.max(z.x, z.z); model.position.sub(b.getCenter(V())).setY(-b.min.y); const h = new THREE.Group(); h.add(model); h.scale.setScalar(k2); h.position.set(q.x, 0.04, q.z); h.rotation.y = q.yaw; car.body.add(h); }).catch(() => {}); }
+    if (car.def.sleigh) { const q = car.def.sleigh; loadCharacter(abs(q.glb)).then(({ model }) => { shrink(model); paint(model, { tall: q.len * 0.6, shadow: true, back: -1.86 }); const b = skinnedBounds(model), z = b.getSize(V()), k2 = q.len / Math.max(z.x, z.z); model.position.sub(b.getCenter(V())).setY(-b.min.y); const h = new THREE.Group(); h.add(model); h.scale.setScalar(k2); h.position.set(q.x, 0.04, q.z); h.rotation.y = q.yaw; car.body.add(h); }).catch(() => {}); }
   }
   /* THE FOLD. For each column: the middle panel folds up against the top one, the pair swings out and up
      past vertical to lie back over the roof, and the bottom panel drops outward to become the deck. */
@@ -133,12 +144,9 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     car.panels.instanceMatrix.needsUpdate = true;
   }
 
-  // ---- the track, and the world outside ----
-  const steel = new THREE.MeshStandardMaterial({ color: 0x34353b, roughness: 0.35, metalness: 0.8, envMap: env });
-  const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.1, 4.0), new THREE.MeshStandardMaterial({ color: 0x17171a, roughness: 0.8, metalness: 0.2, envMap: env }), 90); sleepers.frustumCulled = false; scene.add(sleepers);
-  const rails = new THREE.Group(); for (const z of [-1.4, 1.4]) for (const [h, w, y] of [[0.05, 0.075, -0.025], [0.09, 0.02, -0.09], [0.02, 0.17, -0.14]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(120, h, w), steel); m.position.set(0, y, z); rails.add(m); } scene.add(rails);
-  const view = outside(camera); scene.add(view.mesh);
-  const lq = new THREE.Quaternion(), le = new THREE.Euler(), lp = V(), ls = V(), lm = new THREE.Matrix4(), ROLL = 5200;
+  // ---- the station round it ----
+  const view = station(scene, -30, trainEnd + 30), glass = mirror(renderer, scene);
+  const lq = new THREE.Quaternion(), le = new THREE.Euler(), lp = V(), ls = V(), lm = new THREE.Matrix4();
   // what is in the air: a few motes
   const dust = (() => { const n = 150, g = new THREE.BufferGeometry(), p = new Float32Array(n * 3), s = new Float32Array(n); for (let i = 0; i < n; i++) { p[i * 3] = Math.random() * 34; p[i * 3 + 1] = Math.random() * 12; p[i * 3 + 2] = -14 + Math.random() * 11.6; s[i] = 0.015 + Math.random() * 0.025; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1));
     const m = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPx: { value: 500 }, uX: { value: 0 }, uY: { value: 0 }, uCam: { value: 0 }, uC: { value: new THREE.Color('#c9c7c2') }, uA: { value: 0.4 } },
@@ -163,9 +171,11 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
       const b = skinnedBounds(ch.model), tall = b.max.y - b.min.y || 1, big = Math.max(tall, (b.max.x - b.min.x) * 0.72), k = (a.h || 1.75) / (still ? big : tall); s.k = k; s.tall = tall * k;
       ch.model.scale.multiplyScalar(k); ch.model.position.multiplyScalar(k); ch.model.position.x -= (b.min.x + b.max.x) / 2 * k; ch.model.position.y -= b.min.y * k; ch.model.position.z -= (b.min.z + b.max.z) / 2 * k; s.floorY = ch.model.position.y;
       s.seat = 0; if (s.idle && s.idle !== s.stand) { play(ch.mixer, s.idle, { fade: 0 }); ch.mixer.update(0.01); ch.mixer.update(0.3); const q = skinnedBounds(ch.model); if (sit) { let hip = null; ch.model.traverse(o => { if (!hip && /Hips$/.test(o.name)) hip = o; }); const hy = hip ? hip.getWorldPosition(V()).y : 0.6; s.seat = Math.max(-q.min.y, IN.bench + 0.1 * s.tall / 1.75 - hy); } else s.seat = -q.min.y; }
-      if (still) { s.asm = chunky(ch.model, tall); ch.model.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); }
+      if (still) { pour(ch.model); s.asm = chunky(ch.model, tall); }
+      s.ink = paint(ch.model, { tall: s.tall, shadow: true, back: -1.86, asm: s.asm && { u: s.asm, size: tall }, ink: 0.0075 + 0.0018 * Math.min(3, s.tall) });
+      if (still) { ch.model.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); }
       if (s.idle) { const act = ch.mixer.existingAction(s.idle) || play(ch.mixer, s.idle, { fade: 0 }); act.time = Math.random() * s.idle.duration; s.now = s.idle; }
-      s.h.add(ch.model); const sh = s.sh = new THREE.Mesh(BLOB, BLOBM); sh.scale.setScalar(clamp((b.max.x - b.min.x) * k * 0.55, 0.25, 1.2)); s.car.body.add(sh); s.car.body.add(s.h); s.h.visible = false; s.pop = 0; s.ready = true;
+      s.h.add(ch.model); const sh = s.sh = new THREE.Mesh(BLOB, BLOBM); sh.layers.set(1); sh.scale.setScalar(clamp((b.max.x - b.min.x) * k * 0.55, 0.25, 1.2)); s.car.body.add(sh); s.car.body.add(s.h); s.h.visible = false; s.pop = 0; s.ready = true;
     } catch (e) { console.warn('train', a.slug, e); }
   }
   const BLOB = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), BLOBM = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, 'rgba(0,0,0,.72)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, fog: false }); })();
@@ -222,7 +232,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     const far = Math.abs(to - S.x); if (now || !S.cam) { S.x = S.wantX = to; S.fly = null; S.cam = null; } else if (far > 5) S.fly = { a: S.x, b: to, t: 0, d: clamp(0.9 + far * 0.022, 1.1, 2.3), s: Math.sign(to - S.x), far, z: S.cam.z }; else S.wantX = to; S.fling = 0; enter(i);
   }
   function enter(i) {
-    if (S.car === i) return; const old = S.car; S.car = i; const c = cars[i]; c.from = old < 0 ? 0.5 : old < i ? 0 : 1; c.seen = S.t; board(c); view.to(c.def.key, old < 0); tabs(); onCar(c.def); label();
+    if (S.car === i) return; const old = S.car; S.car = i; const c = cars[i]; c.from = old < 0 ? 0.5 : old < i ? 0 : 1; c.seen = S.t; board(c);  tabs(); onCar(c.def); label();
     const kept = cars.filter(k => k.load && k !== c).sort((a, b) => Math.abs(b.i - i) - Math.abs(a.i - i)); while (kept.length >= TRAIN.keep) leave(kept.shift());
   }
 
@@ -260,12 +270,12 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   }
 
   // ---- every frame ----
-  const cl = new THREE.Clock(), slow = { n: 0, t: 0 }, ca = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1), wm = new THREE.Matrix4();
+  const cl = new THREE.Clock(), slow = { n: 0, t: 0 };
   function tick(dt) {
-    S.t += dt; S.k = damp(S.k, S.fly ? 1.9 : 1, 2, dt); S.roll = (S.roll + TRAIN.speed * S.k * dt) % ROLL;
+    S.t += dt;
     if (!S.drag && !S.fly && !S.sel) { if (S.fling) { S.wantX += S.fling * dt; S.x = S.wantX = clamp(S.wantX, -4, trainEnd + 0.5); S.fling *= Math.exp(-2.4 * dt); if (Math.abs(S.fling) < 0.1) S.fling = 0; } S.x = damp(S.x, S.wantX, 7, dt); }
     if (!S.fly && !S.sel) { const i = carAt(S.x); if (i !== S.car && S.car >= 0) enter(i); }
-    cameraStep(dt); tickLook(S.t); view.step(dt, S.roll, cars[S.car]);
+    cameraStep(dt); U.uT.value = S.t; view.step(S.t, camera.position.x);
     const half = TRAIN.high[0] * Math.max(camera.aspect, 0.6) * (S.fly ? 1.6 : 0.75) + 2;
     for (const c of cars) {
       const inView = c.x0 < camera.position.x + half + 4 && c.x0 + c.L > camera.position.x - half - 4; if (inView && !c.built) build(c); c.g.visible = inView && c.built; const here = c.i === S.car && S.on;
@@ -273,16 +283,19 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
       if (!c.g.visible) continue; for (const s of c.cast) person(s, dt, c.open > 0.02 && Math.abs(c.x0 + s.x - camera.position.x) < half + 1.5);
       if (c.gears) for (const m of c.gears) m.rotation.z = S.t * 0.35 * m.userData.w + (m.userData.w < 0 ? Math.PI / 24 : 0);
     }
-    const d = cars[S.car]?.def; if (d) { const e = 1 - Math.exp(-2.6 * dt); ca.set(d.acc); view.u.uAcc.value.lerp(ca, e); spot.color.lerp(ca, e); rim.color.lerp(ca.lerp(WHITE, 0.55), e); spot.position.set(camera.position.x - 2.4, 3.2, -0.9); }
-    for (const f of fleets) f.step(camera.position.x, half + 1, f === roller ? (le.set(0, 0, S.roll / 0.46), lq.setFromEuler(le), lm.makeRotationFromQuaternion(lq), m => wm.multiplyMatrices(m, lm)) : null);
-    const cx = camera.position.x; key.position.set(cx + 3, 7, 9); key.target.position.set(cx, 1, 0); rim.position.set(cx - 5, 5, -7); rim.target.position.set(cx, 1, 0); rails.position.x = cx; rails.position.y = -1.27;
-    const sp = 1.15, sh = S.roll % sp; for (let i = 0; i < 90; i++) sleepers.setMatrixAt(i, lm.makeTranslation(Math.round(cx / sp) * sp + (i - 45) * sp + sh, -1.47, 0)); sleepers.instanceMatrix.needsUpdate = true;
-    dust.material.uniforms.uX.value = S.roll * 0.55 % 34; dust.material.uniforms.uY.value -= dt * 0.12; dust.material.uniforms.uCam.value = cx;
+    const cx = camera.position.x; let h = 0; for (const l of LAMPS) { const open = l.hang || l.acc ? cars.find(c => l.at[0] > c.x0 && l.at[0] < c.x0 + c.L)?.open ?? 1 : 1; l.k = (0.0 + open) * (l.sick && Math.sin(S.t * 1.7) > 0.4 && Math.sin(S.t * 31 + Math.sin(S.t * 13) * 3) > 0.2 ? 0.25 : 1); if (l.hang) air.set(h++, l.k * l.air); } lamps(LAMPS.filter(l => l.k > 0.02), cx);
+    U.uDim.value = 1; const d = cars[S.car]?.def; if (d) view.u.uAcc.value.lerp(rawC(d.acc), 0.1);
+    for (const f of fleets) f.step(camera.position.x, half + 1);
+    dust.material.uniforms.uX.value = 0; dust.material.uniforms.uY.value -= dt * 0.12; dust.material.uniforms.uCam.value = cx;
+  }
+  let odd = 0;
+  function draw() {                            // the wet floor's picture first (small, every second frame), then the station
+    const w = cv.width, h = cv.height; U.uPx.value.set(w, h, dpr); if (odd++ % 2 === 0 || S.fly) glass.render(camera, w / dpr * TRAIN.glass, h / dpr * TRAIN.glass); renderer.render(scene, camera);
   }
   function loop() {
     if (S.dead) return; requestAnimationFrame(loop); if ((!S.on && performance.now() > S.exitUntil) || S.paused || document.hidden) { cl.getDelta(); return; }
-    const raw = cl.getDelta(), dt = Math.min(0.05, raw); resize(); tick(dt); renderer.render(scene, camera);
-    if (S.on && raw < 0.25) { slow.n++; slow.t += raw; if (slow.n >= 50) { const f = slow.t / slow.n; if (f > 0.024 && dpr > 1) dpr = Math.max(1, dpr - 0.25); slow.n = slow.t = 0; } }
+    const raw = cl.getDelta(), dt = Math.min(0.05, raw); resize(); tick(dt); draw();
+    if (S.on && raw < 0.25) { slow.n++; slow.t += raw; if (slow.n >= 50) { const f = slow.t / slow.n; if (f > 0.024) { if (dpr > 1.25) dpr = Math.max(1.25, dpr - 0.25); else if (TRAIN.glass > 0.25) TRAIN.glass = 0.25; else dpr = Math.max(1, dpr - 0.25); } slow.n = slow.t = 0; } }
   }
   requestAnimationFrame(loop);
 
@@ -294,7 +307,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     ground(y, below) { S.ground = y; if (below != null) S.below = Math.round(below); }, colinPx() {}, fog() {},
     pause(p) { p = !!p; if (p === S.paused) return; S.paused = p; cv.style.visibility = ui.style.visibility = p ? 'hidden' : ''; },
     destroy() { S.dead = true; S.on = false; document.body.classList.remove('train-on'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', keys); cars.forEach(leave); renderer.dispose(); renderer.forceContextLoss?.(); cv.remove(); ui.remove(); },
-    go, select, react, cars, find, _S: S, _camera: camera, _renderer: renderer, _scene: scene, _tick: tick,
+    go, select, react, cars, find, _S: S, _camera: camera, _renderer: renderer, _scene: scene, _tick: tick, _draw: draw,
   };
   return api;
 }
