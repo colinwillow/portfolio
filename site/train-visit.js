@@ -3,7 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, play } from './rig.js?v=6627fce3';
 import { paint } from './ink.js?v=66f95e0c';
-import { paintMouth, canon } from './colin.js?v=1965eb20';
+import { paintMouth, canon } from './colin.js?v=0c33b95e';
 import { snd } from './sound.js?v=4ed15931';
 import { IN } from './train-cars.js?v=5fd77054';
 

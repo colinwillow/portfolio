@@ -1,4 +1,4 @@
-import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=093e3b42';
+import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=11a7d6e2';
 import { snd } from './sound.js?v=4ed15931';
 import { onAccent, nextPreset, randomAccent, initTheme, setTheme, sectionColours } from './palette.js?v=f4fae9eb';
 
@@ -641,7 +641,7 @@ function warmVideo(it) { reelOf(it).slice(0, 2).forEach(warmClip); }
 const CASTWARM = { n: 0 };
 function warmCast(n = Infinity) {
   if (CASTWARM.n >= n) return; const from = CASTWARM.n; CASTWARM.n = n;
-  import('./train.js?v=663f8c91').catch(() => {});
+  import('./train.js?v=60fae51b').catch(() => {});
   import('./rig.js?v=6627fce3').then(({ prefetchGLB }) => {
     for (const c of ABOARD.filter(a => a.from === CAST.game).slice(from, n)) { prefetchGLB(c.glb).catch(() => {}); if (c.anim) prefetchGLB(c.anim).catch(() => {}); }
   }).catch(() => {});
@@ -719,7 +719,7 @@ function backdrop(key) {
   WEAVE?.set(key);
   WEAVE?.visible(!own && !ride);
   if (!LINEUP && !lineupLoading && GLORB.ready)
-    lineupLoading = import('./train.js?v=663f8c91').then(m => {
+    lineupLoading = import('./train.js?v=60fae51b').then(m => {
       LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onCar: def => { sheetFor(def.key); air(); }, onPick: (slug, more) => {
         if (more) { const el = document.createElement('a'); el.href = 'characters/' + slug; el.dataset.link = ''; document.body.appendChild(el); el.click(); el.remove(); return; }
         CHARPICK.want = slug; CHARPICK.show?.(slug); } });
@@ -1344,7 +1344,7 @@ const ITEMS = [
   ...WRITING.map(w => ({ title: w.title, path: 'writing/' + w.slug })),
 ];
 if (!q.has('nocolin')) intro.then(() => new Promise(r => setTimeout(r, 900))).then(() =>
-  import('./colin.js?v=d0188d01').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
+  import('./colin.js?v=a59d1cb1').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
   .catch(err => console.warn('mini colin unavailable', err));
 
 // how fast it is running, in the corner: the average over the last half second

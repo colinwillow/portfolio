@@ -53,7 +53,7 @@ export const PLAY = [
   { video: 'korajin-play', trailer: 'korajin', slug: 'korajin', icon: 'korajin', shot: 'korajin', gallery: ['korajin-key', 'korajin-campfire'], title: 'Korajin: Spiritkeeper', kind: 'Game', status: 'dev', thumb: 'korajin',
     url: GH + 'korajin/', tags: ['three.js', 'action', 'puzzles'],
     blurb: 'A samurai action game across floating sky temples. Every enemy has its own tactic, and every puzzle runs on a machine you can see: updrafts, water wheels, counterweights.' },
-  { video: 'cyanide-play', trailer: 'cyanide', wide: 1, slug: 'cyanide', icon: 'cyanide', shot: 'cyanide', title: 'Cyanide', kind: 'Game', status: 'dev', thumb: 'cyanide',
+  { video: 'cyanide-reel', trailer: 'cyanide-4', wide: 1, slug: 'cyanide', icon: 'cyanide', shot: 'cyanide', title: 'Cyanide', kind: 'Game', status: 'dev', thumb: 'cyanide',
     url: GH + 'jax/', tags: ['three.js', 'twin-stick', 'metroidvania'],
     blurb: 'Cyberpunk twin-stick rocket action: rockets, a pickaxe that mines the world, flip double jumps and dodge rolls, across little worlds with their own gravity.' },
   { video: 'goal-hogs', trailer: 'goal-hogs', slug: 'goal-hogs', icon: 'goal-hogs', shot: 'goal-hogs', gallery: ['goal-hogs-key'], title: 'Goal Hogs', kind: 'Game', status: 'dev', thumb: 'goal-hogs',

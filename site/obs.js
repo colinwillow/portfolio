@@ -16,7 +16,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=6627fce3';
 import { mouth, speakBuffer, hush, VISEME, JAW } from './speech.js?v=86e3fd1c';
-import { createBrain, voice, paintMouth, canon } from './colin.js?v=1965eb20';
+import { createBrain, voice, paintMouth, canon } from './colin.js?v=0c33b95e';
 import { OBS, SUB } from './obsws.js?v=9a081a36';
 
 // ---- params -------------------------------------------------------------------------------------

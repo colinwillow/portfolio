@@ -20,11 +20,11 @@ import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig
 import { CARS, IN } from './train-cars.js?v=5fd77054';
 import { snd } from './sound.js?v=4ed15931';
 import { microphone } from './mic.js?v=d288f3ac';
-import { ears } from './ears.js?v=45e1371c';
+import { ears } from './ears.js?v=4abc859d';
 import { backdrop } from './train-ring.js?v=dfaf5e7e';
 import { generator } from './train-gen.js?v=92738e78';
-import { visitor } from './train-visit.js?v=7ccf774f';
-import { TALKERS, converse, jaw } from './talk.js?v=ef6f72b3';
+import { visitor } from './train-visit.js?v=ad3fe8fe';
+import { TALKERS, converse, jaw } from './talk.js?v=9b7290df';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
 import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=ecf32aef';
 
