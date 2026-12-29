@@ -9,10 +9,10 @@ const row = (slugs, x0, step, z, o = {}) => slugs.map((s, i) => ({ slug: s, x: x
 export const CARS = [
   { game: 'Korajin: Spiritkeeper', key: 'korajin', stop: 9.3, name: 'Korajin', L: 20.8, acc: '#ff9d3c', acc2: '#46e0c0', piece: { x: 9.35, z: -1.32 },
     cast: [
-      { slug: 'barkeep', x: 1.9, z: -1.25, yaw: 0.15 }, { slug: 'orc', only: ['idle_01', 'walk_fwd'], x: 3.5, z: 0.55, yaw: -0.45 }, { slug: 'korajin-snail', x: 5.0, z: 1.15, yaw: 0.6 },
-      { slug: 'osari-bowman', x: 5.3, z: -0.95, yaw: 0.15 }, { slug: 'toad-wanderer', only: ['idle_01', 'walk_fwd'], x: 6.7, z: 0.45, yaw: 0.35 }, { slug: 'forest-spirit', x: 7.8, z: 1.15, yaw: 0.1, idle: 'sit' },
+      { slug: 'barkeep', x: 1.9, z: -1.25, yaw: 0.15 }, { slug: 'orc', x: 3.5, z: 0.55, yaw: -0.45 }, { slug: 'korajin-snail', x: 5.0, z: 1.15, yaw: 0.6 },
+      { slug: 'osari-bowman', x: 5.3, z: -0.95, yaw: 0.15 }, { slug: 'toad-wanderer', x: 6.7, z: 0.45, yaw: 0.35 }, { slug: 'forest-spirit', x: 7.8, z: 1.15, yaw: 0.1, idle: 'sit' },
       { slug: 'grumbo', x: 9.0, z: 0.5, yaw: 0.05 }, { slug: 'elder-spirit', x: 7.7, z: -0.55, yaw: 0.15, idle: 'meditate' }, { slug: 'korajin-heroine', x: 10.4, z: 0.35, yaw: -0.15 }, { slug: 'pet-friend', x: 9.75, z: 1.35, yaw: 0 },
-      { slug: 'sword-saint', only: ['idle_01', 'walk_fwd'], x: 11.75, z: -0.55, yaw: -0.1 }, { slug: 'holy-creature', x: 12.2, z: 1.15, yaw: -0.3 }, { slug: 'korajin-king', x: 13.75, z: -0.5, yaw: -0.1 },
+      { slug: 'sword-saint', x: 11.75, z: -0.55, yaw: -0.1 }, { slug: 'holy-creature', x: 12.2, z: 1.15, yaw: -0.3 }, { slug: 'korajin-king', x: 13.75, z: -0.5, yaw: -0.1 },
       { slug: 'jackal', x: 15.4, z: -0.35, yaw: -0.2 }, { slug: 'stone-guardian', x: 17.0, z: -0.75, yaw: -0.15 }, { slug: 'korajin-ride', x: 17.6, z: 0.95, yaw: -0.8 }, { slug: 'korajin-mammoth', x: 19.7, z: -0.2, yaw: -0.7 } ], },
   { game: 'Cyanide', key: 'cyanide', stop: 9.4, name: 'Cyanide', L: 18.2, acc: '#28e8ff', acc2: '#ff2e93', piece: { x: 9.4, z: -1.3 },
     cast: [

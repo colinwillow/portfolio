@@ -1,11 +1,11 @@
 // MINI-COLIN, ABOARD. When you ride to a game he comes along: drops through the hatch, rolls out of it,
 // stands at the edge of the deck dressed for the place, and walks over to whoever you pick.
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, play } from './rig.js?v=966d3eb0';
+import { loadCharacter, skinnedBounds, play } from './rig.js?v=5c4fbd1e';
 import { paint } from './ink.js?v=66f95e0c';
-import { paintMouth, canon } from './colin.js?v=3d0fef48';
+import { paintMouth, canon } from './colin.js?v=211c29dd';
 import { snd } from './sound.js?v=398c62fc';
-import { IN } from './train-cars.js?v=44f97448';
+import { IN } from './train-cars.js?v=498390f9';
 
 const abs = u => new URL('../' + u, import.meta.url).href, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
@@ -16,11 +16,11 @@ const tube = (pts, r, n = 40, s = 8) => new THREE.TubeGeometry(new THREE.Catmull
 const M = (c, extra) => new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, ...extra });
 const put = (g, geo, c, f) => { const m = new THREE.Mesh(geo, M(c)); f?.(m); g.add(m); return m; };
 const WEAR = {
-  korajin(G) { const g = new THREE.Group(); g.position.y = -.46; G.add(g);                                // a woven travelling hat, its bands, and the cord under the chin
+  korajin(G) { const g = new THREE.Group(); g.position.y = -.25; G.add(g);                                // a woven travelling hat, its bands, and the cord under the chin
     const h = t => 1.62 - 1.12 * t ** 0.86, ring = [[.03, 1.66]]; for (let i = 1; i <= 16; i++) { const t = i / 16, r = 2.12 * t; ring.push([r - .02, h(t) + .035], [r, h(t)]); } ring.push([2.06, .42], [1.0, 1.0], [.2, 1.42]);
     put(g, lathe(ring, 48), '#b98f4e'); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, L = []; for (let k = 1; k <= 8; k++) { const t = k / 8; L.push([Math.cos(a) * 2.1 * t, h(t) + .05, Math.sin(a) * 2.1 * t]); } put(g, tube(L, .018, 14, 5), '#7a5526'); }
     put(g, new THREE.TorusGeometry(2.08, .05, 8, 64).rotateX(Math.PI / 2).translate(0, .5, 0), '#5a3a1c'); put(g, lathe([[0, 1.86], [.09, 1.82], [.13, 1.7], [.1, 1.58]], 16), '#8c2f25');
-    for (const s of [-1, 1]) put(g, tube([[s * 1.08, .95, .1], [s * 1.10, .1, .16], [s * .86, -1.0, .5], [0, -1.66, .72]], .045, 20), '#8c2f25');
+    for (const s of [-1, 1]) put(g, tube([[s * 1.08, .90, .1], [s * 1.10, .0, .16], [s * .86, -1.2, .5], [0, -1.87, .72]], .045, 20), '#8c2f25');
   },
   cyanide(G) { const g = new THREE.Group(); g.position.set(0, -.76, .02); g.scale.set(.9, .95, .95); G.add(g);                                // a wraparound visor with its light, and two ear units
     const A = 1.12, band = (y0, y1, r, z) => { const s = new THREE.Shape(); s.absarc(0, 0, r, -A, A, false); s.absarc(0, 0, r - z, A, -A, true); return new THREE.ExtrudeGeometry(s, { depth: y1 - y0, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2, curveSegments: 28 }).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, y0, 0); };

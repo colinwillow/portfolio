@@ -16,13 +16,13 @@
 //   * no post-processing, no shadow maps: the light is in the bake, and the resolution drops
 //     by itself if frames run long.
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=966d3eb0';
-import { CARS, IN } from './train-cars.js?v=44f97448';
+import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=5c4fbd1e';
+import { CARS, IN } from './train-cars.js?v=498390f9';
 import { snd } from './sound.js?v=398c62fc';
 import { backdrop } from './train-ring.js?v=85e37a11';
 import { generator } from './train-gen.js?v=43021936';
-import { visitor } from './train-visit.js?v=f6f450ff';
-import { TALKERS, converse, jaw } from './talk.js?v=1157d255';
+import { visitor } from './train-visit.js?v=e0458ece';
+import { TALKERS, converse, jaw } from './talk.js?v=6d662578';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
 import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=ecf32aef';
 
@@ -171,7 +171,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     const a = s.c, sit = s.p.sit;
     try {
       const extra = sit || s.p.do ? [...new Set([sit && 'sit', ...(s.p.do || [])])].filter(Boolean) : null, own = a.anim?.includes('extras');
-      const ch = await loadCharacter(abs(a.glb), null, { anim: a.anim && abs(a.anim), borrow: a.borrow, arms: a.arms, rest: a.rest, retarget: a.retarget, extra: extra && !own ? { url: abs('models/assets/donors/extras.glb'), pick: extra } : null });
+      const ch = await loadCharacter(abs(a.glb), null, { anim: a.anim && abs(a.anim), borrow: a.borrow, arms: a.arms, stand: a.stand, retarget: a.retarget, extra: extra && !own ? { url: abs('models/assets/donors/extras.glb'), pick: extra } : null });
       if (S.dead || !s.car.load) return; shrink(ch.model); s.ch = ch; const still = !ch.clips.length;
       const find = n => ch.clips.find(c => c.name === n);
       s.idle = still ? null : pickClip(ch.clips, ...(s.p.idle ? [s.p.idle] : []), ...(a.prefer || []), 'idle'); s.stand = still ? null : pickClip(ch.clips, ...(a.prefer || []), 'idle');
@@ -351,7 +351,7 @@ S.ringK = damp(S.ringK || 0, S.home && !S.fly && !(S.dark && !S.dark.ring) ? 1 :
     if (S.dead) return; requestAnimationFrame(loop); if ((!S.on && performance.now() > S.exitUntil) || S.paused || document.hidden) { cl.getDelta(); return; }
     if (S.home && !S.fly && (beat ^= 1) && S.homeSet) return;                    // (nothing moves fast on the empty platform: every second frame)
     const raw = cl.getDelta(), dt = Math.min(0.05, raw); resize(); tick(dt); draw();
-    if (S.on && raw < 0.25) { slow.n++; slow.t += raw; if (slow.n >= 50) { const f = slow.t / slow.n; if (f > (S.home ? 0.045 : 0.024)) { if (dpr > 1.25) dpr = Math.max(1.25, dpr - 0.25); else if (TRAIN.glass > 0.25) TRAIN.glass = 0.25; else dpr = Math.max(1, dpr - 0.25); } slow.n = slow.t = 0; } }
+    if (S.on && raw < 0.25) { slow.n++; slow.t += raw; if (slow.n >= 50) { const f = slow.t / slow.n; if (f > (S.home ? 0.045 : 0.0185)) { if (TRAIN.glass > 0.36) TRAIN.glass = 0.36; else if (dpr > 1.25) dpr = Math.max(1.25, dpr - 0.25); else if (TRAIN.glass > 0.25) TRAIN.glass = 0.25; else if (f > 0.024) dpr = Math.max(1, dpr - 0.25); } slow.n = slow.t = 0; } }
   }
   requestAnimationFrame(loop);
 
