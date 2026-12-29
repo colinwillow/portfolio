@@ -1,4 +1,4 @@
-import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=15477d74';
+import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=205b089b';
 import { onAccent, nextPreset, randomAccent, initTheme, setTheme, sectionColours } from './palette.js?v=f4fae9eb';
 
 const BASE = window.BASE || '/';
@@ -196,12 +196,16 @@ function sheetFor(key) {
   view.dataset.car = key; history.replaceState(null, '', BASE + 'play/' + CARS_OF[key][0]); const it = gameOf(CARS_OF[key][0]); document.title = `${it.title} — ${SITE.name}`;
   mounted?.destroy(true); view.innerHTML = sheet(key); mounted = charPicker(view); wireVideos(); view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
 }
+// somebody on the train is talking: the music stops for them, and mini-Colin stops listening
+{ let was = false; document.addEventListener('cw-talk', e => { if (e.detail) { was = music.playing; if (was) music.el.pause(); if (colin?.awake) colin.sleep?.(); } else if (was) { was = false; music.play(); } }); }
 /** the whole trailer over everything, with its sound: upright on an upright screen */
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-trailer]'); if (!b) return; e.preventDefault(); const t = 'site/video/trailer-' + b.dataset.trailer + (innerHeight > innerWidth ? '-tall' : '');
-  const el = document.createElement('div'); el.className = 'cinema'; el.innerHTML = `<video src="${t}.mp4" poster="${t}.jpg" controls autoplay playsinline></video><button aria-label="Close">×</button>`;
-  const was = music.playing; if (was) music.el.pause(); const shut = () => { el.remove(); removeEventListener('keydown', key); if (was) music.play(); }, key = k => k.key === 'Escape' && shut(); addEventListener('keydown', key);
-  el.onclick = k => { if (k.target.tagName !== 'VIDEO') shut(); }; document.body.appendChild(el); el.querySelector('video').play().catch(() => {});
+  const b = e.target.closest('[data-trailer]'); if (!b) return; e.preventDefault(); const src = () => 'site/video/trailer-' + b.dataset.trailer + (innerHeight > innerWidth ? '-tall' : ''); let at = src();
+  const el = document.createElement('div'); el.className = 'cinema'; el.innerHTML = `<video src="${at}.mp4" poster="${at}.jpg" controls autoplay playsinline></video><button aria-label="Close">×</button>`; const v = el.querySelector('video');
+  // turn the phone and it carries on from the same moment in the other shape (both cuts run to the same clock)
+  const turn = () => { const n = src(); if (n === at) return; at = n; const t = v.currentTime, on = !v.paused; v.poster = ''; v.src = n + '.mp4'; v.addEventListener('loadedmetadata', () => { v.currentTime = Math.min(t, (v.duration || t) - 0.1); if (on) v.play().catch(() => {}); }, { once: true }); };
+  const was = music.playing; if (was) music.el.pause(); const shut = () => { el.remove(); removeEventListener('keydown', key); removeEventListener('resize', turn); if (was) music.play(); }, key = k => k.key === 'Escape' && shut(); addEventListener('keydown', key); addEventListener('resize', turn);
+  el.onclick = k => { if (k.target.tagName !== 'VIDEO') shut(); }; document.body.appendChild(el); v.play().catch(() => {});
 }, true);
 const KEYART = { play: 2.913, assets: 3.038, motion: 2.923, web: 2.625, scripts: 2.971, studios: 2.962, writing: 3.24,
   audio: 2.673, workbench: 3.225, about: 2.647, characters: 3.373, tutorials: 2.951 };
@@ -226,7 +230,7 @@ const PAGES = {
       <b>${esc(w.title)}</b><q>${esc(w.excerpt || '')}</q>`, 'essay-card'));
     const sites = [...WEB, ...STUDIOS.filter(s => s.slug !== 'unknown')];
     return `<div class="aisle" id="index">
-      ${shelf('play', `<div class="cars">${Object.keys(CARS_OF).filter(k => k !== 'machines').map(k => link('play/' + CARS_OF[k][0], tagImg(k), 'carside').replace('<a ', `<a style="--b:${CARCOL[k]}" aria-label="${esc(CARS_OF[k].map(g => gameOf(g).title).join(', '))}" `)).join('')}</div>${rail(PLAY.filter(x => !carOf(x.slug)).map(it => games[PLAY.indexOf(it)]).join(''))}`, { more: 'All aboard' })}
+      ${shelf('play', `<div class="cars">${Object.keys(CARS_OF).filter(k => k !== 'machines' && k !== 'garage').map(k => link('play/' + CARS_OF[k][0], tagImg(k), 'carside').replace('<a ', `<a style="--b:${CARCOL[k]}" aria-label="${esc(CARS_OF[k].map(g => gameOf(g).title).join(', '))}" `)).join('')}</div>${rail(PLAY.filter(x => !carOf(x.slug)).map(it => games[PLAY.indexOf(it)]).join(''))}`, { more: 'All aboard' })}
       ${shelf('motion', `<div class="wall">${clips.join('')}</div>`, { more: `All ${MOTION.length} clips` })}
       ${shelf('writing', `<div class="rail">${essays.join('')}</div>`)}
       ${shelf('web', rail(sites.map(it => (it.url ? ext : (h, i, c) => `<div class="${c}">${i}</div>`)(it.url, `${cover(it)}
@@ -578,7 +582,7 @@ let WEAVE = null;   // the woven band pattern behind him, one per section (weave
 let RAIN = null, rainLoading = null;
 /* THE SITE IS ONE PLACE: an underground platform (train.js). Colin stands on it on every page; the
    Games are the train that is waiting further along, one car a game. CARS_OF: which games ride in which car. */
-const CARS_OF = { korajin: ['korajin'], cyanide: ['cyanide'], machines: ['cyanide'], 'goal-hogs': ['goal-hogs'], 'silent-night-shift': ['silent-night-shift'], 'zap-n-clancy': ['weirdport'], strays: ['shredworld', 'plutopia', 'rollergirl'] };
+const CARS_OF = { korajin: ['korajin'], cyanide: ['cyanide'], garage: ['cyanide'], machines: ['cyanide'], 'goal-hogs': ['goal-hogs'], 'silent-night-shift': ['silent-night-shift'], 'zap-n-clancy': ['weirdport'], strays: ['shredworld', 'plutopia', 'rollergirl'] };
 const gameOf = slug => PLAY.find(x => x.slug === slug || x.aliases?.includes(slug));
 const carOf = slug => { const g = gameOf(slug)?.slug; return Object.keys(CARS_OF).find(k => CARS_OF[k].includes(g)) || null; };
 /** the car this address is about, or null when it is not a page of the train */
@@ -635,7 +639,7 @@ function warmVideo(it) { reelOf(it).slice(0, 2).forEach(warmClip); }
 const CASTWARM = { n: 0 };
 function warmCast(n = Infinity) {
   if (CASTWARM.n >= n) return; const from = CASTWARM.n; CASTWARM.n = n;
-  import('./train.js?v=9d7f63cd').catch(() => {});
+  import('./train.js?v=94443b57').catch(() => {});
   import('./rig.js?v=ae1a2db0').then(({ prefetchGLB }) => {
     for (const c of ABOARD.filter(a => a.from === CAST.game).slice(from, n)) { prefetchGLB(c.glb).catch(() => {}); if (c.anim) prefetchGLB(c.anim).catch(() => {}); }
   }).catch(() => {});
@@ -713,7 +717,7 @@ function backdrop(key) {
   WEAVE?.set(key);
   WEAVE?.visible(!own && !ride);
   if (!LINEUP && !lineupLoading && GLORB.ready)
-    lineupLoading = import('./train.js?v=9d7f63cd').then(m => {
+    lineupLoading = import('./train.js?v=94443b57').then(m => {
       LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onCar: def => sheetFor(def.key), onPick: (slug, more) => {
         if (more) { const el = document.createElement('a'); el.href = 'characters/' + slug; el.dataset.link = ''; document.body.appendChild(el); el.click(); el.remove(); return; }
         CHARPICK.want = slug; CHARPICK.show?.(slug); } });
@@ -1314,5 +1318,5 @@ const ITEMS = [
   ...WRITING.map(w => ({ title: w.title, path: 'writing/' + w.slug })),
 ];
 if (!q.has('nocolin')) intro.then(() => new Promise(r => setTimeout(r, 900))).then(() =>
-  import('./colin.js?v=a11ae92b').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
+  import('./colin.js?v=d5e4b62c').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
   .catch(err => console.warn('mini colin unavailable', err));

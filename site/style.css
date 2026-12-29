@@ -1123,3 +1123,12 @@ body.at-home.station #home-stage #mini.hero .mini-hint:not([hidden]) { left: 50%
 body.station #hero .role { color: var(--cream); opacity: .8; text-shadow: 0 1px 5px #000, 0 0 12px #000; }
 body.station-stage #glorb { background: none !important; } body.station-stage #glorb canvas.glorb-c, body.station-stage #glorb canvas.weave { opacity: 0 !important; }
 body.station-stage .stage-frame, body.station-stage .about-floor { display: none !important; }
+
+/* TALKING TO SOMEBODY ON THE DECK: the card is the conversation */
+.tr-talk { display: none; } .tr-card.can .tr-talk { display: block; flex: 1; background: linear-gradient(#f3f1ec, #d5d2cb); color: #141415; } .tr-card.can .tr-row .tr-do { background: linear-gradient(#3a3a3f, #2b2b2f); color: inherit; } .tr-card.can .tr-more { display: none; }
+.tr-ask { display: none; gap: 8px; } .tr-card.talking .tr-row { display: none; } .tr-card.talking .tr-ask { display: flex; }
+.tr-card.talking span { font-size: 18px; line-height: 1.35; color: var(--cream, #ece4d0); min-height: 2.7em; max-height: 6.8em; overflow-y: auto; margin-right: 0; } .tr-card.talking span.you { color: #8f9693; }
+.tr-ask input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 0; border-radius: 9px; background: #0d0f10; color: #ece4d0; font: 500 16px var(--ui); box-shadow: inset 0 1px 4px #000; outline: 0; } .tr-ask input:focus { box-shadow: inset 0 1px 4px #000, 0 0 0 2px rgba(236, 228, 208, .45); }
+.tr-ask button { flex: 0 0 46px; height: 46px; border-radius: 9px; background: linear-gradient(#3a3a3f, #2b2b2f); display: grid; place-items: center; font-size: 20px; font-weight: 700; } .tr-ask svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.tr-card[data-talk=listening] .tr-mic { background: linear-gradient(#f3f1ec, #d5d2cb); color: #141415; animation: hear 1.4s ease-in-out infinite; } @keyframes hear { 50% { box-shadow: 0 0 0 7px rgba(236, 228, 208, .16); } }
+@media (prefers-reduced-motion: reduce) { .tr-card[data-talk=listening] .tr-mic { animation: none; } }

@@ -17,7 +17,9 @@
 //     by itself if frames run long.
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=ae1a2db0';
-import { CARS, IN } from './train-cars.js?v=4ec22b85';
+import { CARS, IN } from './train-cars.js?v=b9ed791e';
+import { visitor } from './train-visit.js?v=7d958f89';
+import { TALKERS, converse, jaw } from './talk.js?v=f72e69d4';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
 import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=649c9437';
 
@@ -164,7 +166,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
 
   // ---- the people ----
   const LOCO = /walk|run|jog|sprint|strafe|idle|calm|^sit$|s_sit|stance|coast|crouch|cover|ledge|hang|swim|climb|driv|rifle|cinema|fall|land|lay|death|die|hit_|damage|getup|get_up|turn|enter|exit|air|pistol|draw/i;
-  const PARTY = /^(fist|no$|point|note|belly|laugh|greet|strut|give|swing|yawn|k_arg|k_point|k_ang|k_what|flip_open|attack$|t_wave|t_happy|wave|waving|happy|d_\w+|hiphop|samba|silly|cheer|proud|meditate|cartwheel|kickflip|talk|nod|greet|bow|roar|flex|e_look|eat|look)/i;
+  const PARTY = /^(fist|no$|point|note|belly|laugh|greet|strut|give|swing|yawn|k_arg|k_point|k_ang|k_what|flip_open|attack$|t_wave|t_happy|wave|waving|happy|d_\w+|hiphop|samba|silly|cheer|proud|meditate|cartwheel|kickflip|talk|nod|greet|bow|roar|flex|e_look|eat|look|transform|moods|stomp|boom)/i;
   async function ride(s) {                     // bring one aboard
     const a = s.c, sit = s.p.sit;
     try {
@@ -183,6 +185,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
       if (still) { pour(ch.model); s.asm = chunky(ch.model, tall); }
       s.ink = paint(ch.model, { tall: s.tall, shadow: true, back: -1.86, asm: s.asm && { u: s.asm, size: tall }, ink: 0.0075 + 0.0018 * Math.min(3, s.tall) });
       if (still) { ch.model.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); }
+      ch.model.traverse(o => { if (o.isBone && !s.headB && /head$/i.test(o.name)) s.headB = o; });
       if (s.idle) { const act = ch.mixer.existingAction(s.idle) || play(ch.mixer, s.idle, { fade: 0 }); act.time = Math.random() * s.idle.duration; s.now = s.idle; }
       s.h.add(ch.model); const sh = s.sh = new THREE.Mesh(BLOB, BLOBM); sh.layers.set(1); sh.scale.setScalar(clamp((b.max.x - b.min.x) * k * 0.55, 0.25, 1.2)); s.car.body.add(sh); s.car.body.add(s.h); s.h.visible = false; s.pop = 0; s.ready = true;
     } catch (e) { console.warn('train', a.slug, e); }
@@ -207,7 +210,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   const setClip = (s, c, o) => { if (!s.ch || !c || (s.now === c && !o?.once)) return; s.now = c; s.low = sink(s, c); play(s.ch.mixer, c, { fade: 0.28, ...o }); };
   function react(s, big) {                     // a poke: they squash and spring, and do one of their moves
     s.sv += big ? 5 : 3.4; if (s.asm) { s.asmGo = 0; return; } const set = big && s.tricks.length ? s.tricks : s.party.length ? s.party : s.tricks; if (!set.length || s.busy > 0) return;
-    s.pick = ((s.pick ?? Math.random() * set.length | 0) + 1) % set.length; const c = set[s.pick]; setClip(s, c, { once: true }); s.busy = Math.min(c.duration, 6);
+    const tr = set.findIndex(c => c.name === 'transform'); s.pick = ((s.pick ?? (tr >= 0 ? tr - 1 : Math.random() * set.length | 0)) + 1) % set.length; const c = set[s.pick]; setClip(s, c, { once: true }); s.busy = Math.min(c.duration, 6);
   }
   function person(s, dt, live) {
     if (!s.ready) return; const vis = live; s.h.visible = s.sh.visible = vis; if (!vis) return;
@@ -224,7 +227,18 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     const y0 = (s.p.y || 0) * (s.p.hover ? 1 : 1 - e) + mix(s.seat, 0, s.idle === s.stand ? 1 : e), dir = s.wantOut ? 0 : Math.PI, face = moving && s.walk && !s.p.sit ? dir : mix(s.p.yaw || 0, 0, e);
     s.yaw = damp(s.yaw, face, 9, dt); s.lowNow = damp(s.lowNow || 0, s.low || 0, 7, dt); s.h.position.set(s.x, y0 + hov + hop + 0.035 + s.lowNow, mix(s.z, tz, e)); s.h.rotation.set(s.p.hover ? Math.sin(S.t * 1.1 + s.x) * 0.08 : 0, s.yaw + s.turn, s.p.hover ? Math.sin(S.t * 0.9 + s.x * 2) * 0.07 : 0);
     const q = clamp(s.sq * 0.5, -0.3, 0.3); s.h.scale.set(p * (1 - q * 0.5), p * (1 + q), p * (1 - q * 0.5)); s.sh.position.set(s.x, 0.05 + (s.p.y && !s.p.hover ? s.p.y * (1 - e) : 0), s.h.position.z);
-    s.ch.mixer.update(dt);
+    if (s.headB && s.headQ) s.headB.quaternion.copy(s.headQ); s.ch.mixer.update(dt); s.jaw = damp(s.jaw || 0, S.talk === s.c.slug ? jaw() : 0, 22, dt);
+    if (s.jaw > 0.004) { s.h.scale.y *= 1 + s.jaw * 0.045; s.h.scale.x *= 1 - s.jaw * 0.02; if (s.headB) { (s.headQ ||= new THREE.Quaternion()).copy(s.headB.quaternion); s.headB.quaternion.multiply(nodQ.setFromAxisAngle(nodX, -s.jaw * 0.14 + Math.sin(S.t * 2.3) * 0.05 * s.jaw)); } } else s.headQ = null;
+  }
+  const nodQ = new THREE.Quaternion(), nodX = new THREE.Vector3(1, 0, 0);
+
+  const guest = visitor(scene, jaw);
+  /* where mini-Colin wants to be: at the edge of the deck, or beside whoever is out on it */
+  function guestAt() {
+    const c = cars[S.car]; if (!S.on || S.home || S.fly || !c || c.open < 0.6) return null; const s = S.sel && find(S.sel), tallView = camera.aspect < 1, w = TRAIN.high[tallView ? 0 : 1] * camera.aspect;
+    if (S.talk === 'colin') return { key: c.def.key, x: S.x, look: 0 };
+    if (s) { const d = Math.max(0.95, (s.tall || 1.7) * 0.3 + 0.62), side = s.x + d > c.L - 0.4 ? -1 : 1; return { key: c.def.key, x: c.x0 + s.x + side * d, look: -side * 0.85 }; }
+    return { key: c.def.key, x: clamp(S.x - w * (tallView ? 0.3 : 0.36), c.x0 + 0.5, c.x0 + c.L - 0.5), look: 0.35 };
   }
 
   // ---- the camera ----
@@ -236,6 +250,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
       const q = S.home, tn = Math.tan(TRAIN.fov * Math.PI / 360), h = S.hpx || 400, p = HOME.pitch, a = Math.atan(clamp(1 - 2 * q.f / h, -1.4, 0) * tn), depth = h / (q.px / 1.85) / (2 * tn), d = depth / (Math.cos(p) + Math.tan(p - a) * Math.sin(p)), y = d * Math.tan(p - a);
       return { x: HOME.x, y, z: HOME.z + d, lx: HOME.x, ly: y - Math.tan(p) * 6, lz: HOME.z + d - 6 };
     }
+    if (S.talk === 'colin') { const D = dist(3.0); return { x: guest.x, y: 1.35, z: IN.depth + 0.95 + D, lx: guest.x, ly: 0.62, lz: IN.depth + 0.95 }; }
     if (s) { const h = s.tall || s.c.h || 1.75, hv = tallView ? 0.62 : 0.8, high = Math.max(h / hv * 1.12, 1.5) + (tallView ? 0.2 : 0), D = Math.max(dist(high), dist(h * 1.05 / camera.aspect * 0.8)), y = (s.p.hover ? s.p.y || 0 : 0) + h * 0.5, x = s.car.x0 + s.x; return { x, y: y + h * 0.12, z: IN.depth + 0.75 + D, lx: x, ly: y - high * (tallView ? 0.11 : 0.04), lz: IN.depth + 0.75 }; }
     const high = TRAIN.high[tallView ? 0 : 1], D = dist(high); return { x: S.x, y: 2.35, z: D + 1.1, lx: S.x, ly: TRAIN.look - (tallView ? 0.05 : 0), lz: 0 };
   }
@@ -258,30 +273,41 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   }
 
   // ---- the glass: tabs, the car's name, and a card for whoever is out on the deck ----
-  ui.innerHTML = `<div class="tr-name"></div><div class="tr-card"><button class="tr-x" aria-label="Back to the car">×</button><b></b><span></span><div class="tr-row"><button class="tr-prev" aria-label="Previous">‹</button><button class="tr-do">Show off</button><button class="tr-more">Look closer</button><button class="tr-next" aria-label="Next">›</button></div></div><div class="tr-tabs" role="tablist">${cars.map((c, i) => `<button role="tab" data-i="${i}" style="--b:${c.def.acc}"><i></i>${c.def.name}</button>`).join('')}</div>`;
+  ui.innerHTML = `<div class="tr-name"></div><div class="tr-card"><button class="tr-x" aria-label="Back to the car">×</button><b></b><span></span><div class="tr-row"><button class="tr-prev" aria-label="Previous">‹</button><button class="tr-talk">Talk</button><button class="tr-do">Show off</button><button class="tr-more">Look closer</button><button class="tr-next" aria-label="Next">›</button></div><form class="tr-ask"><button type="button" class="tr-mic" aria-label="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><input type="text" placeholder="Say something" aria-label="Say something" autocomplete="off" enterkeyhint="send"><button class="tr-send" aria-label="Send">↑</button></form></div><div class="tr-tabs" role="tablist">${cars.map((c, i) => `<button role="tab" data-i="${i}" style="--b:${c.def.acc}"><i></i>${c.def.name}</button>`).join('')}</div>`;
   const $ = q => ui.querySelector(q), card = $('.tr-card'), nameEl = $('.tr-name');
   function tabs() { ui.querySelectorAll('[data-i]').forEach(b => { const on = +b.dataset.i === S.car; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) { const t = $('.tr-tabs'); t.scrollTo({ left: b.offsetLeft - t.clientWidth / 2 + b.offsetWidth / 2, behavior: 'smooth' }); } }); }
   function label() { const c = cars[S.car]; if (!c) return; const d = c.def, said = S.car; nameEl.classList.remove('in'); tagOf(d.key).then(i => { if (S.car !== said) return; nameEl.style.setProperty('--b', d.acc); nameEl.innerHTML = `${i ? `<img src="${i.src}" alt="${esc(d.name)}" width="${i.width}" height="${i.height}">` : `<b>${esc(d.name)}</b>`}${d.sub ? `<span>${esc(d.sub)}</span>` : ''}`; void nameEl.offsetWidth; nameEl.classList.add('in'); }); }
   const esc = t => String(t).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
-  function showCard() { const s = S.sel && find(S.sel); ui.classList.toggle('one', !!s); card.classList.toggle('on', !!s); if (!s) return; card.querySelector('b').textContent = s.c.title; card.querySelector('span').innerHTML = esc(s.c.notes?.[0] || s.c.from); $('.tr-do').textContent = s.asm || !s.c.clips ? 'Take it apart' : 'Show off'; }
+  /* TALKING. The card becomes the conversation: what they say, a microphone, a line to type in. */
+  const line = card.querySelector('span'), askBox = card.querySelector('.tr-ask'), field = askBox.querySelector('input');
+  function callUp(slug) {
+    hangup(); const s = slug === 'colin' ? null : find(slug), clips = s?.ch?.clips || [], moves = slug === 'colin' ? ['wave', 'dance', 'kick'] : [...new Set([...(s?.party || []), ...(s?.tricks || [])].map(c => c.name))].slice(0, 40); S.talk = slug; guest.talk(slug === 'colin'); showCard(); line.textContent = '…'; document.dispatchEvent(new CustomEvent('cw-talk', { detail: true }));
+    S.call = converse(slug, moves, {
+      say(t, you) { line.textContent = you ? '“' + t + '”' : t; line.classList.toggle('you', !!you); line.scrollTop = 1e5; }, state(n) { card.dataset.talk = n; field.placeholder = n === 'listening' ? 'Listening… or type' : n === 'thinking' ? 'Thinking…' : 'Say something'; },
+      move(n) { if (slug === 'colin') return guest.move(n); const c = clips.find(k => k.name.toLowerCase().replace(/[^a-z0-9 _-]/g, '') === n); if (s && c) { s.busy = 0; setClip(s, c, { once: true }); s.busy = Math.min(c.duration, 9); } } });
+  }
+  function hangup() { if (!S.talk) return; S.call?.stop(); S.call = null; S.talk = null; guest.talk(false); delete card.dataset.talk; line.classList.remove('you'); field.blur(); field.value = ''; showCard(); document.dispatchEvent(new CustomEvent('cw-talk', { detail: false })); }
+  askBox.addEventListener('submit', e => { e.preventDefault(); const t = field.value.trim(); if (t && S.call) { S.call.send(t); field.value = ''; } });
+  function showCard() { const s = S.sel && find(S.sel), me = S.talk === 'colin'; ui.classList.toggle('one', !!s || me); card.classList.toggle('on', !!s || me); card.classList.toggle('talking', !!S.talk); card.classList.toggle('can', !!s && TALKERS.has(s.c.slug)); if (me) { card.querySelector('b').textContent = 'Colin'; return; } if (!s) return; card.querySelector('b').textContent = s.c.title; if (!S.talk) line.textContent = s.c.notes?.[0] || s.c.from; $('.tr-do').textContent = s.asm || !s.c.clips ? 'Take it apart' : /\/cy_/.test(s.c.glb) ? 'Transform' : 'Show off'; }
   function select(slug, quiet) {
-    const s = slug && find(slug), prev = S.sel && find(S.sel); if (prev && prev !== s) { prev.wantOut = 0; prev.busy = 0; } S.sel = s ? slug : null; S.fling = 0;
+    if (S.talk && S.talk !== slug) hangup(); const s = slug && find(slug), prev = S.sel && find(S.sel); if (prev && prev !== s) { prev.wantOut = 0; prev.busy = 0; } S.sel = s ? slug : null; S.fling = 0;
     if (s) { s.wantOut = 1; s.greet = true; s.act = 9; if (s.car.i !== S.car) go(s.car.i, s.car.x0 + s.x); else { S.wantX = S.x = s.car.x0 + s.x; S.fly = null; } } showCard(); if (!quiet) onPick(s ? slug : null);
   }
   const step = d => { const s = find(S.sel); if (!s) return; const l = [...s.car.cast].sort((a, b) => a.x - b.x), i = l.indexOf(s) + d; if (l[i]) select(l[i].c.slug); else { const c = cars[s.car.i + d]; if (c) { const m = [...c.cast].sort((a, b) => a.x - b.x); select(m[d > 0 ? 0 : m.length - 1].c.slug); } } };
-  ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) { if (S.sel) select(null); go(+b.dataset.i); } else if (b.className === 'tr-x') select(null); else if (b.className === 'tr-prev') step(-1); else if (b.className === 'tr-next') step(1); else if (b.className === 'tr-do') { const s = find(S.sel); if (s) { s.busy = 0; react(s, true); } } else if (b.className === 'tr-more') onPick(S.sel, true); });
+  ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.i) { if (S.sel) select(null); go(+b.dataset.i); } else if (b.className === 'tr-x') { if (S.talk) hangup(); else select(null); } else if (b.className === 'tr-talk') callUp(S.sel); else if (b.className === 'tr-mic') S.call?.mic(); else if (b.className === 'tr-prev') step(-1); else if (b.className === 'tr-next') step(1); else if (b.className === 'tr-do') { const s = find(S.sel); if (s) { s.busy = 0; react(s, true); } } else if (b.className === 'tr-more') onPick(S.sel, true); });
 
   // ---- hands on it ----
   const v = V(), hit = (x, y) => { const r = cv.getBoundingClientRect(); let best = null, bd = 1e9; const c = cars[S.car]; if (!c) return null; for (const s of c.cast) { if (!s.ready) continue; const h = s.tall * 0.5; v.set(c.x0 + s.h.position.x, s.h.position.y + h, s.h.position.z).project(camera); const sx = (v.x + 1) / 2 * r.width + r.left, sy = (1 - v.y) / 2 * r.height + r.top; v.set(c.x0 + s.h.position.x, s.h.position.y + h * 2, s.h.position.z).project(camera); const hp = Math.abs((1 - v.y) / 2 * r.height + r.top - sy) || 40, dx = Math.abs(sx - x) / (hp * 0.6 + 12), dy = Math.abs(sy - y) / (hp + 12); if (dx < 1 && dy < 1 && dx + dy - s.h.position.z * 0.12 < bd) { bd = dx + dy - s.h.position.z * 0.12; best = s; } } return best; };
+  function hitGuest(x, y, s) { if (!guest.ready) return false; const r = cv.getBoundingClientRect(), at = h => { v.set(guest.x, h, guest.z).project(camera); return [(v.x + 1) / 2 * r.width + r.left, (1 - v.y) / 2 * r.height + r.top]; }, [gx, a] = at(guest.tall), [, b] = at(0); if (y < a - 10 || y > b + 10 || Math.abs(x - gx) > (b - a) * 0.24 + 6) return false; if (!s) return true; v.set(cars[S.car].x0 + s.h.position.x, 1, s.h.position.z).project(camera); return Math.abs(x - gx) <= Math.abs(x - ((v.x + 1) / 2 * r.width + r.left)); }
   cv.addEventListener('pointerdown', e => { const who = S.sel && hit(e.clientX, e.clientY)?.c.slug === S.sel ? find(S.sel) : null; S.fling = 0; S.drag = { x: e.clientX, y: e.clientY, x0: S.x, lx: e.clientX, t: performance.now(), v: 0, moved: 0, who }; });
   const move = e => { const d = S.drag; if (!d) return; const now = performance.now(), dt = Math.max(1, now - d.t) / 1000, dx = e.clientX - d.lx, { w } = size(), m = TRAIN.high[camera.aspect < 1 ? 0 : 1] * camera.aspect / w; d.moved = Math.max(d.moved, Math.hypot(e.clientX - d.x, e.clientY - d.y)); d.lx = e.clientX; d.t = now;
     if (d.who) { d.who.turn += dx * 0.011; d.who.spin = d.who.spin * 0.5 + dx * 0.011 / dt * 0.5; return; }
-    if (d.moved < 6 || S.fly) return; if (S.sel) { if (d.moved > 26) select(null); else return; } d.v = d.v * 0.6 - dx * m / dt * 0.4; S.x = S.wantX = clamp(S.x - dx * m * 1.05, -4, trainEnd + 0.5); };
+    if (d.moved < 6 || S.fly || S.talk === 'colin') return; if (S.sel) { if (d.moved > 26) select(null); else return; } d.v = d.v * 0.6 - dx * m / dt * 0.4; S.x = S.wantX = clamp(S.x - dx * m * 1.05, -4, trainEnd + 0.5); };
   const up = e => { const d = S.drag; S.drag = null; if (!d) return; if (e.type === 'pointercancel') { S.fling = 0; return; }
-    if (d.moved < 8) { const s = hit(e.clientX, e.clientY); if (s && s.c.slug === S.sel) react(s, true); else if (s) select(s.c.slug); else if (S.sel) select(null); return; }
+    if (d.moved < 8) { const s = hit(e.clientX, e.clientY); if (hitGuest(e.clientX, e.clientY, s)) { if (S.talk === 'colin') guest.wave(); else { if (S.sel) select(null); callUp('colin'); } return; } if (S.talk === 'colin') { hangup(); return; } if (s && s.c.slug === S.sel) react(s, true); else if (s) select(s.c.slug); else if (S.sel) select(null); return; }
     if (d.who) { if (performance.now() - d.t > 90) d.who.spin = 0; d.who.spin = clamp(d.who.spin, -26, 26); if (Math.abs(d.who.spin) > 9) d.who.sv += 2.5; return; } S.fling = performance.now() - d.t > 90 ? 0 : clamp(d.v, -26, 26); };
   addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  const keys = e => { if (!S.on || S.paused || /input|textarea/i.test(e.target.tagName)) return; const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { if (S.sel) step(d); else go(S.car + d); } else if (e.key === 'Escape' && S.sel) select(null); }; addEventListener('keydown', keys);
+  const keys = e => { if (!S.on || S.paused || /input|textarea/i.test(e.target.tagName)) return; const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { if (S.sel) step(d); else go(S.car + d); } else if (e.key === 'Escape') { if (S.talk) hangup(); else if (S.sel) select(null); } }; addEventListener('keydown', keys);
 
   function resize() {
     if (!S.restH || scrollY < 2) S.restH = S.ground; const w = innerWidth, room = Math.max(80, Math.round(S.restH || host.clientHeight * 0.55)), h = room + S.below; S.hpx = h; S.top = 0;
@@ -307,6 +333,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     ring.m.material.uniforms.uK.value = damp(ring.m.material.uniforms.uK.value, S.home && !S.fly ? 1 : 0, S.home ? 3 : 9, dt); ring.m.visible = ring.m.material.uniforms.uK.value > 0.02; if (ring.m.visible) { const D = 9, H = 2 * D * Math.tan(TRAIN.fov * Math.PI / 360); ring.m.position.set(0, 0, -D); ring.m.scale.set(H * camera.aspect, H, 1); if (S.home && !S.fly) throwRing(); } me.m.visible = !!S.home && !S.fly && me.n > 0;
     const cx = camera.position.x; let h = 0; for (const l of LAMPS) { const open = l.hang || l.acc ? cars.find(c => l.at[0] > c.x0 && l.at[0] < c.x0 + c.L)?.open ?? 1 : 1; l.k = (0.0 + open) * (l.sick && Math.sin(S.t * 1.7) > 0.4 && Math.sin(S.t * 31 + Math.sin(S.t * 13) * 3) > 0.2 ? 0.25 : 1); if (l.hang) air.set(h++, l.k * l.air); } lamps(LAMPS.filter(l => l.k > 0.02), cx);
     U.uDim.value = 1; const d = cars[S.car]?.def; if (d) view.u.uAcc.value.lerp(rawC(d.acc), 0.1);
+    guest.step(dt, guestAt()); if (S.talk === 'colin' && (S.fly || S.home || !S.on)) hangup();
     for (const f of fleets) f.step(camera.position.x, half + 1);
     dust.material.uniforms.uX.value = 0; dust.material.uniforms.uY.value -= dt * 0.12; dust.material.uniforms.uCam.value = cx;
   }
@@ -330,7 +357,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
 
   const api = {
     canvas: cv,
-    visible(on) { on = !!on; if (on === S.on) return; S.on = on; cv.classList.toggle('off', !on); ui.classList.toggle('off', !on); document.body.classList.toggle('train-on', on && !S.home); if (on) { resize(); if (S.car < 0 && !S.home) { go(api.firstCar || 0, undefined, true); } } else { if (S.sel) select(null, true); S.exitUntil = performance.now() + 700; colin?.place?.(null); } },
+    visible(on) { on = !!on; if (on === S.on) return; S.on = on; cv.classList.toggle('off', !on); ui.classList.toggle('off', !on); document.body.classList.toggle('train-on', on && !S.home); if (on) { resize(); if (S.car < 0 && !S.home) { go(api.firstCar || 0, undefined, true); } } else { hangup(); if (S.sel) select(null, true); S.exitUntil = performance.now() + 700; colin?.place?.(null); } },
     focus(slug) { if (slug === S.sel) return; if (!slug) { if (S.sel) select(null, true); return; } if (find(slug)) select(slug, true); },
     /** the platform he stands on. `far`: ride there from wherever the lens is */
     atHome(on) { if (!!S.home === !!on) return; if (!on) { S.home = null; return; } if (S.sel) select(null, true); S.home = { f: (S.hpx || 400) * 0.9, px: 300, x: innerWidth / 2 }; S.homeSet = 0; ui.classList.add('home'); cv.classList.add('home'); document.body.classList.remove('train-on'); const from = S.x, c = S.cam; S.car = -1; tabs();
@@ -345,7 +372,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     ground(y, below) { S.ground = y; if (below != null) S.below = Math.round(below); }, colinPx() {}, fog() {},
     pause(p) { p = !!p; if (p === S.paused) return; S.paused = p; cv.style.visibility = ui.style.visibility = p ? 'hidden' : ''; },
     destroy() { S.dead = true; S.on = false; document.body.classList.remove('train-on'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', keys); cars.forEach(leave); renderer.dispose(); renderer.forceContextLoss?.(); cv.remove(); ui.remove(); },
-    go, select, react, cars, find, _S: S, _camera: camera, _renderer: renderer, _scene: scene, _tick: tick, _draw: draw,
+    go, select, react, cars, find, talk: callUp, hangup, guest, _S: S, _camera: camera, _renderer: renderer, _scene: scene, _tick: tick, _draw: draw,
   };
   return api;
 }

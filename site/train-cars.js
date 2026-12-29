@@ -20,11 +20,16 @@ export const CARS = [
       { slug: 'kilo', x: 5.9, z: -0.45, yaw: 0.1 }, { slug: 'roach', x: 6.6, z: 1.0, yaw: 0.35 }, { slug: 'honey', x: 7.7, z: 0.3, yaw: 0.1 }, { slug: 'grim', x: 7.0, z: -0.95, yaw: 0 },
       { slug: 'cyanide', x: 9.4, z: 0.55, yaw: 0 }, { slug: 'seven', x: 12.0, z: -0.6, yaw: -0.1 }, { slug: 'bunny', x: 11.1, z: 0.6, yaw: -0.15 }, { slug: 'r0-h4', x: 12.3, z: 0.95, yaw: -0.3 },
       { slug: 'cyanide-mammoth', x: 13.3, z: -0.55, yaw: -0.1 }, { slug: 'havoc', x: 14.3, z: 0.6, yaw: -0.25 }, { slug: 'relic', x: 15.3, z: -1.28, yaw: -0.1, sit: 1 }, { slug: 'stretch', x: 15.8, z: 0.8, yaw: -0.35 }, { slug: 'bug', x: 17.1, z: -1.28, yaw: -0.2, sit: 1 } ], },
-  { game: 'Cyanide', key: 'machines', stop: 10, name: 'The Machines', L: 20.8, acc: '#ffb01f', acc2: '#ff2e93', piece: { x: 10, z: -0.55 }, of: 'cyanide',
+  { game: 'Cyanide', key: 'garage', stop: 11.7, name: 'The Garage', L: 23.4, acc: '#b6e2ff', acc2: '#ff2e93', piece: { x: 11.7, z: -0.95 }, of: 'cyanide',
     cast: [
-      { slug: 'helper-bot', x: 1.6, z: 0.8, y: 0.9, yaw: 0.3, hover: 1 }, { slug: 'spider-walker', x: 3.3, z: -0.3, yaw: 0.35 }, { slug: 'battle-drone', x: 4.9, z: 0.8, y: 1.6, yaw: 0.2, hover: 1 }, { slug: 'pink-mech', x: 6.7, z: -0.7, yaw: 0.2 },
-      { slug: 'hornet', x: 8.4, z: 0.8, y: 1.7, yaw: 0.3, hover: 1.6 }, { slug: 'robot-01', x: 10.0, z: -0.6, yaw: 0 }, { slug: 'octo', x: 11.9, z: 0.75, y: 1.3, yaw: -0.15, hover: 1.2 }, { slug: 'moss-mech', x: 13.6, z: -0.7, yaw: -0.15 },
-      { slug: 'pinky', x: 15.1, z: 0.9, y: 1.5, yaw: -0.25, hover: 1.4 }, { slug: 'squid', x: 16.7, z: -0.2, y: 1.2, yaw: -0.3, hover: 0.8 }, { slug: 'hexer', x: 18.5, z: 0.4, y: 0.7, yaw: -0.4, hover: 0.8 } ], },
+      { slug: 'chopper', x: 1.8, z: 0.5, yaw: 0.95 }, { slug: 'egg', x: 4.9, z: 0.1, yaw: 0.75 }, { slug: 'gun-buggy', x: 8.7, z: 0.35, yaw: 0.8 },
+      { slug: 'rodeo-truck', x: 13.6, z: 0.35, yaw: -0.8 }, { slug: 'hovercraft', x: 17.8, z: 0.2, yaw: -0.8 }, { slug: 'ring-bike', x: 21.4, z: 0.5, yaw: -0.95 } ], },
+  { game: 'Cyanide', key: 'machines', stop: 13, name: 'The Machines', L: 26, acc: '#ffb01f', acc2: '#ff2e93', piece: { x: 13, z: -0.55 }, of: 'cyanide',
+    cast: [
+      { slug: 'hexer', x: 1.5, z: 0.5, y: 0.7, yaw: 0.35, hover: 0.8 }, { slug: 'spider-walker', x: 3.3, z: -0.3, yaw: 0.35 }, { slug: 'battle-drone', x: 4.9, z: 0.8, y: 1.6, yaw: 0.2, hover: 1 }, { slug: 'pink-mech', x: 6.5, z: -0.7, yaw: 0.25 },
+      { slug: 'scout-bot', x: 7.9, z: 0.8, y: 0.8, yaw: 0.25 }, { slug: 'mine-dog', x: 9.2, z: 0.55, yaw: 0.3 }, { slug: 'gunner', x: 10.6, z: 0.75, yaw: 0.2 }, { slug: 'big-lug', x: 13, z: -0.35, yaw: 0 },
+      { slug: 'helper', x: 15.0, z: 0.95, yaw: -0.1 }, { slug: 'shielder', x: 16.4, z: 0.6, yaw: -0.2 }, { slug: 'robot-01', x: 18.2, z: -0.6, yaw: -0.15 }, { slug: 'hornet', x: 19.6, z: 0.8, y: 1.7, yaw: -0.25, hover: 1.6 }, { slug: 'octo', x: 21.0, z: 0.75, y: 1.3, yaw: -0.25, hover: 1.2 },
+      { slug: 'moss-mech', x: 22.4, z: -0.7, yaw: -0.25 }, { slug: 'pinky', x: 23.6, z: 0.9, y: 1.5, yaw: -0.3, hover: 1.4 }, { slug: 'squid', x: 24.8, z: -0.2, y: 1.2, yaw: -0.4, hover: 0.8 } ], },
   { game: 'Goal Hogs', key: 'goal-hogs', stop: 8.2, name: 'Goal Hogs', L: 20.8, acc: '#ff2470', acc2: '#17e0d0', piece: { x: 11.6, z: -0.55 },
     cast: [
       ...row(['cap-bunny', 'moss-stone', 'cloud-hair', 'skull-brute', 'lantern-spider', 'halo-golem', 'dome-shroom', 'bone-mane'], 1.7, 2.2, -0.95, { stagger: 0.15 }),

@@ -1,0 +1,11 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import d from 'draco3dgltf'; import sharp from 'sharp'; import { draco, prune, resample, dedup } from '@gltf-transform/functions'; import fs from 'fs';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'draco3d.decoder':await d.createDecoderModule(),'draco3d.encoder':await d.createEncoderModule()}); const P='/home/user/portfolio/models/',doc=await io.read(P+'colin.glb'),R=doc.getRoot();
+console.log(R.listAnimations().map(a=>a.getName()).join(' ')); console.log(R.listMeshes().map(m=>m.getName()+':'+m.listPrimitives().map(p=>p.listTargets().length+'t '+(p.getIndices()?.getCount()/3|0)+' '+(p.getMaterial()?.getName()||'-')).join()).join(' | '));
+const keep=/^(idle_neutral|walk_fwd_neutral|jump_going_up|jump_coming_down|landing_roll|waving|dance_bopping|idle_sad_kick)$/; for(const a of R.listAnimations())if(!keep.test(a.getName())){a.listSamplers().forEach(s=>s.dispose());a.dispose();}
+for(const a of R.listAnimations())for(const c of a.listChannels())if(c.getTargetPath()==='weights')c.dispose();
+for(const m of R.listMeshes()){const N=m.getExtras()?.targetNames||[];console.log(m.getName(),N.join(' ').slice(0,700),m.getWeights().filter(Boolean).length);const c=n=>n.toLowerCase().replace(/[^a-z]/g,'').replace(/mix$/,'');const kept=[];
+ for(const p of m.listPrimitives()){const T=p.listTargets(),P=p.getAttribute('POSITION'),names=[];T.forEach((t,i)=>{const n=c(N[i]||'');if(n==='colinhead'){const D=t.getAttribute('POSITION'),a=[],b=[];for(let k=0;k<P.getCount();k++){P.getElement(k,a);D.getElement(k,b);P.setElement(k,a.map((x,j)=>x+b[j]));}}
+  if(n==='jawopen'||n==='eyeblinkl'||n==='eyeblinkr'){names.push(n);}else{p.removeTarget(t);t.dispose();}});kept[0]=names;}
+ m.setExtras({...m.getExtras(),targetNames:kept[0]||[]});m.setWeights((kept[0]||[]).map(()=>0));}
+for(const t of R.listTextures()){const i=await sharp(Buffer.from(t.getImage())).resize(768,768,{fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer();t.setImage(new Uint8Array(i)).setMimeType('image/webp');}
+await doc.transform(prune(),dedup(),resample(),draco()); await io.write(P+'assets/colin_visit.glb',doc); console.log((fs.statSync(P+'assets/colin_visit.glb').size/1e6).toFixed(2)+'MB');

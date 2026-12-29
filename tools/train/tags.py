@@ -79,6 +79,14 @@ def machines():
     g = [(1920 + math.cos(t * math.tau / 80) * (92 if (t // 5) % 2 else 70), 130 + math.sin(t * math.tau / 80) * (92 if (t // 5) % 2 else 70)) for t in range(80)]; dc.polygon(g, fill=255); dc.ellipse((1886, 96, 1954, 164), fill=0)
     for k, x in enumerate(range(120, 2000, 268)): dc.ellipse((x, 700, x + 16, 716), fill=0)
     finish('machines', A(c), A(a), (255, 176, 31), lean=7, drips=9, dry=.45, rough=.8)
+CUT.update({'G': [[(.98, .12), (.34, .12), (.12, .34), (.12, 1.16), (.34, 1.38), (.98, 1.38), (.98, .84)], [(.98, .84), (.62, .84)]], 'R': [[(.12, 0), (.12, 1.5)], [(.32, .12), (.78, .12), (.95, .30), (.95, .56), (.78, .74), (.32, .74)], [(.60, .92), (.95, 1.5)]]})
+def garage():
+    W, Hh = 1900, 900; c, a = Image.new('L', (W, Hh)), Image.new('L', (W, Hh)); dc, da = ImageDraw.Draw(c), ImageDraw.Draw(a)
+    word(da, 'THE', 150, 40, 110, 40, CUT, lean=.2, gap=.34, rnd=False); word(dc, 'GARAGE', 60, 300, 215, 78, CUT, lean=.2, gap=.36, rnd=False)
+    for x0 in (620, ): [da.line([(x0, 90 + k * 46), (x0 + 1050 - k * 130, 90 + k * 46)], fill=255, width=20) for k in range(3)]                                    # speed lines
+    g = [(1660 + math.cos(t / 90 * math.tau) * 92, 700 + 40 + math.sin(t / 90 * math.tau) * 92) for t in range(90)]
+    da.line([(60, 730), (1500, 730)], fill=255, width=26); [da.rectangle((90 + i * 120, 704, 126 + i * 120, 756), fill=0) for i in range(12)]
+    finish('garage', A(c), A(a), (182, 226, 255), lean=9, drips=8, dry=.45, rough=.8)
 HAND = {'S': [[(.95, .12), (.55, -.02), (.10, .22), (.18, .62), (.80, .84), (.92, 1.24), (.45, 1.52), (-.12, 1.36)]], 'T': [[(-.10, .10), (1.12, -.06)], [(.52, .02), (.42, 1.62)]], 'R': [[(.16, -.02), (.06, 1.55)], [(-.06, .08), (.70, -.06), (.98, .32), (.62, .74), (.14, .82)], [(.40, .80), (1.10, 1.58)]], 'A': [[(-.06, 1.58), (.52, -.10), (.98, 1.52)], [(.12, .98), (.92, .90)]], 'Y': [[(.0, -.04), (.50, .70)], [(1.08, -.12), (.30, 1.62)]]}
 HAND.update({'G': [[(1.02, .16), (.62, -.06), (.12, .26), (-.02, .86), (.22, 1.42), (.72, 1.52), (1.02, 1.18), (1.02, .84)], [(1.10, .82), (.56, .88)]], 'M': [[(-.04, 1.58), (.10, -.06)], [(.10, -.06), (.52, .92)], [(.52, .92), (1.04, -.10)], [(1.04, -.10), (1.16, 1.54)]], 'E': [[(.14, -.02), (.04, 1.50)], [(-.02, .04), (.96, -.08)], [(.10, .74), (.80, .66)], [(.02, 1.50), (1.00, 1.40)]]})
 def curvy(p, n=10): 
@@ -113,5 +121,5 @@ def from_art():
     r, g, b, a = art('portfolio/site/shots/zap-n-clancy-key.webp', (20, 0, 640, 500)); i = Image.new('L', (620, 500)); ImageDraw.Draw(i).polygon([(20, 40), (120, 0), (482, 0), (486, 70), (452, 200), (452, 330), (390, 360), (380, 372), (200, 440), (160, 480), (120, 470), (80, 330), (40, 330)], fill=255); M = A(i)
     wh = sm(np.minimum(np.minimum(r, g), b), .72, .86); yy, xx = np.mgrid[0:500, 0:620]; wh *= yy > np.where(xx < 330, 262, 262 - (xx - 330) * .62); orr = sm(r - b, .35, .55) * sm(r, .6, .75); up = lambda m: A(L(m).resize((1860, 1500), Image.LANCZOS))
     finish('zap-n-clancy', clean(up(wh * M), 500), clean(up(orr * M), 1200), (182, 255, 58), lean=12, drips=5, rough=.8)
-ALL = {'art': from_art, 'night': night, 'machines': machines, 'strays': strays, 'games': games}
+ALL = {'art': from_art, 'night': night, 'machines': machines, 'garage': garage, 'strays': strays, 'games': games}
 if __name__ == '__main__': [ALL[n]() for n in (sys.argv[1:] or ALL)]

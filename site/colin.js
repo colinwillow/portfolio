@@ -48,7 +48,7 @@ export function routeFor(text, items) {
 }
 
 // --- the brain ------------------------------------------------------------------
-export function createBrain(known) {
+export function createBrain(known, persona = 'colin', extra = null) {
   const log = [];
   return {
     log,
@@ -57,8 +57,8 @@ export function createBrain(known) {
       if (log.length > 20) log.splice(0, log.length - 20);
       const res = await fetch(BRAIN, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ messages: log, persona: 'colin', known,
-          state: { room: false, figure: { who: 'colin', model: 'colin' }, page, site: 'portfolio' } }),
+        body: JSON.stringify({ messages: log, persona, known, ...extra?.(),
+          state: { room: false, figure: { who: persona, model: persona }, page, site: 'portfolio' } }),
       }).catch(() => null);
       if (!res || !res.ok || !res.body) { log.pop(); throw new Error(res ? 'HTTP ' + res.status : 'unreachable'); }
       const rd = res.body.getReader(), dec = new TextDecoder();
@@ -78,9 +78,9 @@ export function createBrain(known) {
   };
 }
 
-export async function voice(text, prev, next) {
+export async function voice(text, prev, next, persona = 'colin') {
   const res = await fetch(BRAIN + '/speak', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text, persona: 'colin', marks: 1, prev, next }) });
+    body: JSON.stringify({ text, persona, marks: 1, prev, next }) });
   if (!res.ok) throw new Error('speak ' + res.status);
   const j = await res.json();
   const bytes = Uint8Array.from(atob(j.audio_base64), c => c.charCodeAt(0));
