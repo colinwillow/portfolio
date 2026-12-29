@@ -4,7 +4,7 @@
 // particles can be shoved out of his way. When he has walked off the right he
 // takes his canvas with him.
 import { paint, alone } from './ink.js?v=66f95e0c';
-import { snd } from './sound.js?v=398c62fc';
+import { snd } from './sound.js?v=4ed15931';
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=6627fce3';
 

@@ -13,3 +13,5 @@ thump          "37 hits/punches" (independent.nu), https://opengameart.org/conte
 servo          Kenney "Sci-Fi Sounds" and "Click Clips", OpenGameArt
 switch, whoosh Colin's own games
 THEMES: each game's own song, by Colin Willow.
+
+mic, squeal    made for this site

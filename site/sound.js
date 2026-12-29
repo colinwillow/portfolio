@@ -2,7 +2,7 @@
 // Nothing plays before the first touch (browsers insist), and the note in the corner turns all of it off.
 //   snd.play('tap', volume, rate, pan)   snd.theme('korajin' | null)   snd.travel(seconds)   snd.duck(true)
 const at = f => new URL('./audio/' + f + '.mp3?v=1', import.meta.url).href;
-const SET = { tick: 2, tap: 2, latch: 2, clack: 3, servo: 3, step: 4, thump: 4, whoosh: 4, drop: 5, door: 1, brake: 1, chime: 1, hum: 1, switch: 1, air: 1, tube: 1 };
+const SET = { tick: 2, tap: 2, latch: 2, clack: 3, servo: 3, step: 4, thump: 4, whoosh: 4, drop: 5, door: 1, brake: 1, chime: 1, mic: 3, squeal: 1, hum: 1, switch: 1, air: 1, tube: 1 };
 const SONG = { korajin: 'korajin', cyanide: 'cyanide', garage: 'cyanide', machines: 'cyanide', 'goal-hogs': 'goal-hogs', 'silent-night-shift': 'silent-night-shift', 'zap-n-clancy': 'zap-n-clancy', strays: 'strays' };
 export const LEVEL = { all: .9, fx: .8, air: .5, song: .42 };
 const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
@@ -41,7 +41,7 @@ function air() {                               // room, tubes, water, and a trai
 const quiet = () => !ac || !on || ducked || away || document.hidden || ac.state !== 'running';
 /** vol, rate, pan -1..1, delay s, echo only / with echo, low-pass Hz */
 function play(k, vol = .5, rate = 1, pan = 0, delay = 0, echo = 0, cut = 0) {
-  const l = B[k]; if (!l || quiet() || (!delay && ac.currentTime - (last[k] || -9) < .04)) return; if (!delay) last[k] = ac.currentTime;
+  const l = B[k]; if (!l || (quiet() && !(ducked && /^(mic|squeal)$/.test(k) && on && !away && ac?.state === 'running')) || (!delay && ac.currentTime - (last[k] || -9) < .04)) return; if (!delay) last[k] = ac.currentTime;
   const b = pick(l), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate * rnd(.96, 1.05); g.gain.value = vol * b.k; let n = s;
   if (cut) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; n = n.connect(f); } n = n.connect(g); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); n = n.connect(p); }
   if (echo < 1) n.connect(fx); if (echo) n.connect(far); s.start(ac.currentTime + delay);

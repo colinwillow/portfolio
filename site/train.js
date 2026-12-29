@@ -18,11 +18,13 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=6627fce3';
 import { CARS, IN } from './train-cars.js?v=5fd77054';
-import { snd } from './sound.js?v=398c62fc';
+import { snd } from './sound.js?v=4ed15931';
+import { microphone } from './mic.js?v=d288f3ac';
+import { ears } from './ears.js?v=9d34b623';
 import { backdrop } from './train-ring.js?v=85e37a11';
 import { generator } from './train-gen.js?v=43021936';
-import { visitor } from './train-visit.js?v=0701f596';
-import { TALKERS, converse, jaw } from './talk.js?v=2c888820';
+import { visitor } from './train-visit.js?v=76fe7582';
+import { TALKERS, converse, jaw } from './talk.js?v=49477f3b';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
 import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=ecf32aef';
 
@@ -234,7 +236,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   }
   const nodQ = new THREE.Quaternion(), nodX = new THREE.Vector3(1, 0, 0);
 
-  const guest = visitor(scene, jaw);
+  const guest = visitor(scene, jaw), mic = microphone(scene, { top: 4.3 }), mst = () => { const n = S.call?.state || 'asking'; return n; };
   /* where mini-Colin wants to be: at the edge of the deck, or beside whoever is out on it */
   function guestAt() {
     const c = cars[S.car]; if (!S.on || S.home || S.fly || !c || c.open < 0.6) return null; const s = S.sel && find(S.sel), tallView = camera.aspect < 1, w = TRAIN.high[tallView ? 0 : 1] * camera.aspect;
@@ -285,7 +287,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   function callUp(slug) {
     hangup(); const s = slug === 'colin' ? null : find(slug), clips = s?.ch?.clips || [], moves = slug === 'colin' ? ['wave', 'dance', 'kick'] : [...new Set([...(s?.party || []), ...(s?.tricks || [])].map(c => c.name))].slice(0, 40); S.talk = slug; guest.talk(slug === 'colin'); line.textContent = ''; showCard(); document.dispatchEvent(new CustomEvent('cw-talk', { detail: true }));
     S.call = converse(slug, moves, {
-      say(t, you) { line.textContent = you ? '“' + t + '”' : t; line.classList.toggle('you', !!you); line.scrollTop = 1e5; }, state(n, why) { card.dataset.talk = n; card.classList.toggle('type', !!why); if (n === 'asking') line.textContent = 'Allow the microphone, and talk.'; },
+      say(t, you) { line.textContent = you ? '“' + t + '”' : t; line.classList.toggle('you', !!you); line.scrollTop = 1e5; }, level(v) { S.level = v; }, state(n, why) { if (n !== 'listening') S.level = 0; card.dataset.talk = n; card.classList.toggle('type', !!why); if (n === 'asking') line.textContent = 'Allow the microphone, and talk.'; },
       move(n) { if (slug === 'colin') return guest.move(n); const c = clips.find(k => k.name.toLowerCase().replace(/[^a-z0-9 _-]/g, '') === n); if (s && c) { s.busy = 0; setClip(s, c, { once: true }); s.busy = Math.min(c.duration, 9); } } });
   }
   function hangup() { if (!S.talk) return; S.call?.stop(); S.call = null; S.talk = null; guest.talk(false); delete card.dataset.talk; line.classList.remove('you'); field.blur(); field.value = ''; showCard(); document.dispatchEvent(new CustomEvent('cw-talk', { detail: false })); }
@@ -321,7 +323,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   // ---- every frame ----
   const cl = new THREE.Clock(), slow = { n: 0, t: 0 };
   function tick(dt) {
-    S.t += dt;
+    S.t += dt; mic.undo();
     if (!S.drag && !S.fly && !S.sel && !S.home) { if (S.fling) { S.wantX += S.fling * dt; S.x = S.wantX = clamp(S.wantX, -4, trainEnd + 0.5); S.fling *= Math.exp(-2.4 * dt); if (Math.abs(S.fling) < 0.1) S.fling = 0; } S.x = damp(S.x, S.wantX, 7, dt); }
     if (!S.fly && !S.sel && !S.home) { const i = carAt(S.x); if (i !== S.car && S.car >= 0) enter(i); }
     cameraStep(dt); { const b = Math.floor(camera.position.x / IN.bay), sp = Math.abs(camera.position.x - (S.px ?? camera.position.x)) / dt; S.px = camera.position.x; if (S.on && b !== S.bay && S.bay !== undefined && sp < 400) snd.play('clack', clamp(sp / 90, .05, .2), .85, 0, 0, .5, 2600); S.bay = b; } U.uT.value = S.t; view.step(S.t, camera.position.x);
@@ -336,7 +338,7 @@ S.ringK = damp(S.ringK || 0, S.home && !S.fly && !(S.dark && !S.dark.ring) ? 1 :
     const cx = camera.position.x; let h = 0; for (const l of LAMPS) { if (l.gen) continue; const open = l.hang || l.acc ? cars.find(c => l.at[0] > c.x0 && l.at[0] < c.x0 + c.L)?.open ?? 1 : 1; l.k = (0.0 + open) * (l.sick && Math.sin(S.t * 1.7) > 0.4 && Math.sin(S.t * 31 + Math.sin(S.t * 13) * 3) > 0.2 ? 0.25 : 1); if (S.dark && l.on != null) l.k *= struck(l); if (l.hang) air.set(h++, l.k * l.air); } lamps(LAMPS.filter(l => l.k > 0.02), cx);
     U.uDim.value = 1; if (S.dark) { const t = S.dark.go < 0 ? 0 : S.t - S.dark.go; U.uDim.value = 1 + 1.25 * (1 - ease(clamp((t - .5) / 1.6, 0, 1))); if (t > 3.2) S.dark = null; } const d = cars[S.car]?.def; if (d) view.u.uAcc.value.lerp(rawC(d.acc), 0.1);
     if (S.gen) { S.gen.step(dt); if (S.gen.gone) { LAMPS.splice(LAMPS.indexOf(S.gen.lamp), 1); S.gen.dispose(); S.gen = null; } }
-    guest.step(dt, guestAt()); if (S.talk === 'colin' && (S.fly || S.home || !S.on)) hangup();
+    guest.step(dt, guestAt()); if (S.talk && mic._.on && S.micOf !== S.talk) mic.drop(); if (S.talk && !(mic.on && S.micOf !== S.talk)) { const g = S.talk === 'colin', s = !g && find(S.talk); if (!mic._.on && (g ? guest.ready && guest.model : s?.ready && s.out === 1 && !s.wasMoving)) S.micOf = S.talk, g ? mic.take(guest.model, guest.G, guest.tall, { clip: guest.idle }) : mic.take(s.ch.model, s.h, s.tall, { hang: s.c.slug === 'clancy', clip: s.stand }); } else if (mic._.on) mic.drop(); if (mic.on) mic.step(dt, mst(), camera.position, S.level || 0); if (S.talk === 'colin' && (S.fly || S.home || !S.on)) hangup();
     for (const f of fleets) f.step(camera.position.x, half + 1);
     dust.material.uniforms.uX.value = 0; dust.material.uniforms.uY.value -= dt * 0.12; dust.material.uniforms.uCam.value = cx;
   }
@@ -381,7 +383,7 @@ S.ringK = damp(S.ringK || 0, S.home && !S.fly && !(S.dark && !S.dark.ring) ? 1 :
     ground(y, below) { S.ground = y; if (below != null) S.below = Math.round(below); }, colinPx() {}, fog() {},
     pause(p) { p = !!p; if (p === S.paused) return; S.paused = p; cv.style.visibility = ui.style.visibility = p ? 'hidden' : ''; },
     destroy() { S.dead = true; S.on = false; document.body.classList.remove('train-on'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', keys); cars.forEach(leave); renderer.dispose(); renderer.forceContextLoss?.(); cv.remove(); ui.remove(); },
-    go, select, react, cars, find, talk: callUp, hangup, guest, _S: S, _camera: camera, _renderer: renderer, _scene: scene, _tick: tick, _draw: draw,
+    go, select, react, cars, find, talk: callUp, hangup, guest, mic, _S: S, _camera: camera, _renderer: renderer, _scene: scene, _tick: tick, _draw: draw,
   };
   return api;
 }

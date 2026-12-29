@@ -13,6 +13,8 @@
 // here, the page moves at once, and he talks about it while it does.
 
 import * as THREE from '../vendor/three.module.min.js';
+import { microphone } from './mic.js?v=d288f3ac';
+import { ears } from './ears.js?v=f6d5054b';
 import { paint, alone } from './ink.js?v=66f95e0c';
 import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=6627fce3';
 import { mouth, speakBuffer, hush, VISEME, JAW } from './speech.js?v=86e3fd1c';
@@ -148,6 +150,7 @@ export function createMiniColin({ go, known, items, pageOf }) {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
+  let mic = null, micLevel = 0, cordEl = null;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(22, 1, 0.01, 50); camera.layers.enable(1);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x80766c, 2.4));
   const key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(1.5, 3, 3); scene.add(key);
@@ -360,6 +363,7 @@ export function createMiniColin({ go, known, items, pageOf }) {
     // head track, nothing else would, and the offset would stack every frame.
     if (head) head.quaternion.copy(headBase);
     for (const g of gest) g.bone.quaternion.copy(g.base);
+    if (mic) mic.undo();
     ch.mixer.update(dt);
     // gestures: ease in while he talks, with a little beat on each open vowel
     const talking = mouth.talking && mouth.who === 'colin';
@@ -404,6 +408,10 @@ export function createMiniColin({ go, known, items, pageOf }) {
         f.infl[i] = k === 'colinhead' ? 1 : f.infl[i] + (target - f.infl[i]) * (1 - Math.exp(-28 * dt));
       }
     }
+    if (state !== 'off') { const H = camera.userData.h || 1.75; mic ||= microphone(scene); if (!mic._.on && !mic.on && state !== 'thinking') mic.take(ch.model, ch.model, H, { clip: idle, top: camera.position.y + Math.tan(camera.fov * Math.PI / 360) * camera.position.z * .82 - .32 }); } else if (mic?._.on) mic.drop();
+    if (mic?.on) mic.step(dt, state, camera.position, micLevel);
+    // his picture stops above his head; the cord goes on up the page from there, into the ceiling
+    if (mic?.M.visible && mic._.line) { if (!cordEl) { cordEl = document.createElement('i'); cordEl.className = 'mini-cord'; document.body.appendChild(cordEl); } let e = hv; for (const p of mic._.line) { hv.copy(p).project(camera); if (hv.y >= 1) break; } const r = canvas.getBoundingClientRect(); cordEl.style.display = 'block'; cordEl.style.left = (r.left + scrollX + (e.x * .5 + .5) * r.width).toFixed(1) + 'px'; { const y = r.top + scrollY + Math.max(0, .5 - e.y * .5) * r.height + 2; cordEl.style.top = '0'; cordEl.style.height = Math.max(0, y).toFixed(1) + 'px'; } cordEl.style.width = Math.max(1.5, r.height * .0052).toFixed(1) + 'px'; } else if (cordEl) cordEl.style.display = 'none';
     alone(canvas.width, canvas.height, renderer.getPixelRatio()); renderer.render(scene, camera); window.cw?.LINEUP?.mirrorColin?.(canvas);   // (his picture for the wet floor, taken while it is still on the canvas)
   }
 
@@ -465,7 +473,7 @@ export function createMiniColin({ go, known, items, pageOf }) {
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
   const watchers = new Set();
-  const setState = s2 => { state = s2; dock.dataset.state = s2; watchers.forEach(f => f(s2 !== 'off'));
+  const setState = s2 => { state = s2; if (s2 !== 'listening') micLevel = 0; dock.dataset.state = s2; watchers.forEach(f => f(s2 !== 'off'));
     tag.textContent = { off: '', listening: 'Listening', thinking: 'Thinking', speaking: 'Talking' }[s2];
     if (s2 !== 'off') bubble.hidden = true; };
   const log = (who, text) => { const p = document.createElement('p'); p.className = who; p.textContent = text;
@@ -600,7 +608,13 @@ export function createMiniColin({ go, known, items, pageOf }) {
   // recogniser's own end-of-speech). He never listens while he is talking,
   // or he would hear himself.
   function listen() {
-    if (!SR || state !== 'listening' || rec) return;
+    if (state !== 'listening' || rec) return;
+    if (ears.ok && ears.open) {          // the quiet way: no chime (ears.js)
+      const my = turn; ears.hear({ level: v => { micLevel = v; eqKick(0.2 + v * 0.8); }, done: () => { if (my === turn && state === 'listening') setState('thinking'); } })
+        .then(h => { if (h === null || my !== turn || state === 'off') return; if (h.length < 2) { setState('listening'); listen(); return; } if (cc) caption('“' + h + '”', false, true); ask(h); })
+        .catch(e => { console.warn(e); if (SR) ears.stop(true); if (my === turn && state !== 'off') { setState('listening'); listen(); } }); return;
+    }
+    if (!SR) return;
     heard = '';
     rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.continuous = true;
     rec.onresult = ev => {
@@ -617,16 +631,18 @@ export function createMiniColin({ go, known, items, pageOf }) {
     rec.onend = () => { rec = null; if (state === 'listening') setTimeout(listen, 250); };  // Safari drops sessions; pick it back up
     try { rec.start(); } catch { rec = null; }
   }
-  function stopListening() { clearTimeout(gapT); if (rec) { const r = rec; rec = null; r.onend = null; try { r.abort(); } catch {} } }
+  function stopListening() { ears.cancel(); clearTimeout(gapT); if (rec) { const r = rec; rec = null; r.onend = null; try { r.abort(); } catch {} } }
 
   async function wake() {
     // Everything that must happen INSIDE the tap happens here, first.
-    session('playback');   // before the context: it decides what the silent switch does to him
+    if (!ears.ok) session('playback');   // before the context: it decides what the silent switch does to him
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
     const blip = ctx.createBufferSource(); blip.buffer = ctx.createBuffer(1, 1, 22050); blip.connect(ctx.destination); blip.start();
-    dock.classList.add('on'); tools.hidden = false; act('wave');
-    const my = ++turn, sp = speaker(my);
+    dock.classList.add('on'); tools.hidden = false; const my = ++turn; setState('thinking');
+    if (ears.ok) await ears.start(ctx).catch(e => { if (!/NotAllowed|Security/.test(e?.name)) ears.ok = false; });      // the microphone is asked for once, inside the tap
+    if (my !== turn) return; act('wave');
+    const sp = speaker(my);
     const hi = SR ? "Hey, I'm Colin. Well, a small one. Just talk to me, or tell me where you want to go."
                   : "Hey, I'm Colin. Type to me down here, or tell me where you want to go.";
     brain.remember('assistant', hi); log('him', hi);
@@ -639,7 +655,7 @@ export function createMiniColin({ go, known, items, pageOf }) {
     if (my === turn) { setState('listening'); listen(); }
   }
   function sleep() {
-    turn++; stopListening(); hush(); setState('off'); dock.classList.remove('on');
+    turn++; stopListening(); ears.stop(); hush(); setState('off'); dock.classList.remove('on');
     tools.hidden = true; panel.hidden = true; cap.hidden = true;
     session('auto');   // hand the phone's audio back (music the visitor was playing can resume)
   }

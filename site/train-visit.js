@@ -3,8 +3,8 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, play } from './rig.js?v=6627fce3';
 import { paint } from './ink.js?v=66f95e0c';
-import { paintMouth, canon } from './colin.js?v=233a4943';
-import { snd } from './sound.js?v=398c62fc';
+import { paintMouth, canon } from './colin.js?v=6964c6a3';
+import { snd } from './sound.js?v=4ed15931';
 import { IN } from './train-cars.js?v=5fd77054';
 
 const abs = u => new URL('../' + u, import.meta.url).href, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -73,7 +73,7 @@ export function visitor(scene, jaw) {
     if (key === 'goal-hogs' && !ball) { ball = football(); paint(ball, { tall: 2, ink: .06 }); ball.scale.setScalar(.125); scene.add(ball); } if (ball) ball.visible = false;
   }
   const api = {
-    G, get x() { return X.x; }, get ready() { return X.mode === 'here'; }, get tall() { return tall; }, get z() { return G.position.z; },
+    G, get x() { return X.x; }, get ready() { return X.mode === 'here'; }, get tall() { return tall; }, get idle() { return C.idle; }, get model() { return ch?.model; }, get z() { return G.position.z; },
     wave() { if (X.mode === 'here') { X.act = C.wave.duration * .95; set('wave', { once: true }); } },
     move(n) { const k = /danc/.test(n) ? 'dance' : /wav|hello/.test(n) ? 'wave' : 'kick'; if (C[k]) { X.act = Math.min(5, C[k].duration * (k === 'dance' ? 3 : 1)); set(k, { once: k !== 'dance' }); } },
     /** want: { key, x, look } while there is somewhere to be, null to leave */
