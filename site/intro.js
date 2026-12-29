@@ -22,7 +22,7 @@ const tc = typeof document !== 'undefined' ? document.createElement('canvas').ge
 const toned = new Map();
 function tone(c) { let q = toned.get(c); if (!q) toned.set(c, q = toneOf(c)); return q; }
 function toneOf(c) { tc.fillStyle = c; tc.fillRect(0, 0, 1, 1); const [r, g, b] = tc.getImageData(0, 0, 1, 1).data, l = r * .35 + g * .45 + b * .2, m = (k, v) => Math.round(Math.min(255, l * k * .8 + v * .2)); return `rgb(${m(1.06, r)},${m(1.03, g)},${m(.92, b)})`; }
-export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c0', core = '#ffb45c', glorb = null, dotK = 1 } = {}) {
+export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c0', core = '#ffb45c', glorb = null, dotK = 1, place = null } = {}) {
   return new Promise(resolve => {
     const el = document.createElement('div');
     el.id = 'intro';
@@ -103,6 +103,25 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
       out[0] = cx + (out[0] - cx) * gx0; out[1] = cy + (out[1] - cy) * gy0;
     }
 
+    /* THE GROUND, AND THE MACHINE ON IT. The station is a real place under this canvas: `lens` is its camera,
+       so a dot can have a place on the platform. A third of them are thrown out of the generator's core, fall,
+       bounce on the wet floor and run back into the collar; the rest keep the old strands round the name, and
+       any that dip as far as the ground land on it instead of passing through. Everything has its light in
+       the wet under it, and a ring where it lands. */
+    let lens = null, stood0 = 0; const P3 = [0, 0, 0], rip = [], fo = new Uint8Array(N), zF = new Float32Array(N), Q = new Float32Array(N * 7), szK = new Float32Array(N).fill(1), al3 = new Float32Array(N).fill(1);
+    for (let i = 0; i < N; i++) { fo[i] = Math.random() < 0.42 ? 1 : 0; zF[i] = Math.random(); Q[i * 7 + 6] = -Math.random() * 3.2; }
+    const at3 = (x, y, z) => { const m = lens.m, X = lens.ox + x, Z = lens.oz + z, w = m[3] * X + m[7] * y + m[11] * Z + m[15]; P3[0] = lens.x + ((m[0] * X + m[4] * y + m[8] * Z + m[12]) / w + 1) / 2 * lens.w; P3[1] = lens.y + (1 - (m[1] * X + m[5] * y + m[9] * Z + m[13]) / w) / 2 * lens.h; P3[2] = m[5] / w * lens.h / 2; return P3; };
+    const land3 = (x, y, s) => { if (rip.length < 60) rip.push({ x, y, s, t: 0 }); };
+    function thrown(i, dt, k) {                  // Q: x y z, vx vy vz, age (below 0 = still in the machine)
+      const o = i * 7; Q[o + 6] += dt; if (Q[o + 6] < 0) { al3[i] = 0; return; }
+      if (al3[i] === 0 || Q[o + 6] <= dt) { if (stood0 < 0.9) { Q[o + 6] = -Math.random() * 1.5; al3[i] = 0; return; } const a = Math.random() * 6.2832, s = 0.35 + Math.random() * 1.15; Q[o] = 0; Q[o + 1] = lens.core ? lens.core.y : 0.62; Q[o + 2] = 0; Q[o + 3] = Math.cos(a) * s; Q[o + 5] = Math.sin(a) * s; Q[o + 4] = 2.1 + Math.random() * 1.9; Q[o + 6] = dt; al3[i] = 0.01; at3(0, Q[o + 1], 0); px[i] = P3[0]; py[i] = P3[1]; }
+      const r = Math.hypot(Q[o], Q[o + 2]) || 1e-3, down = Q[o + 6] > 2.2 + zF[i] * 1.4; let ax = -Q[o + 2] / r * 0.9, az = Q[o] / r * 0.9;      // a slow turn with the rings
+      if (down) { const p = 2.6 + (Q[o + 6] - 2.2) * 1.2; ax -= Q[o] / r * p; az -= Q[o + 2] / r * p; }                                    // called back to the collar
+      Q[o + 3] += ax * dt; Q[o + 5] += az * dt; Q[o + 4] -= 4.3 * dt; Q[o] += Q[o + 3] * dt; Q[o + 1] += Q[o + 4] * dt; Q[o + 2] += Q[o + 5] * dt;
+      if (Q[o + 1] < 0.02 && Q[o + 4] < 0) { const s = -Q[o + 4]; Q[o + 1] = 0.02; Q[o + 4] = s > 0.5 ? s * (0.42 + zF[i] * 0.22) : 0; Q[o + 3] *= 0.8; Q[o + 5] *= 0.8; if (s > 0.9) { at3(Q[o], 0, Q[o + 2]); land3(P3[0], P3[1], s * P3[2] / 90); } }
+      if (down && r < 0.93 && Q[o + 1] < 0.25) { al3[i] -= dt * 6; if (al3[i] <= 0) { Q[o + 6] = -Math.random() * 1.1; al3[i] = 0; return; } } else al3[i] = Math.min(1, al3[i] + dt * 8);
+      at3(Q[o], Q[o + 1], Q[o + 2]); const ox = px[i], oy = py[i]; px[i] = P3[0]; py[i] = P3[1]; vx[i] = Math.max(-9, Math.min(9, (px[i] - ox) / k)); vy[i] = Math.max(-9, Math.min(9, (py[i] - oy) / k)); szK[i] = P3[2] / 140;
+    }
     const tgt = [0, 0];
     /* Curl of a smooth potential (two octaves of drifting sines): divergence-free, so it
        moves dots along without bunching them all into one place or tearing them apart --
@@ -130,12 +149,18 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
           if (walking && crossT && me.api.progress() > 0.93) { walking = false; converge(); wings(); }
         } else if (walking && me.api.progress() > 0.8) { walking = false; converge(); }   // he has walked through them; now they go
       }
+      { const pl = place?.(); lens = pl?._S?.on && pl.home ? pl.lens() : null; if (lens && !walking && !blown) { stood0 = pl.genUp; const u = stood0 * stood0 * (3 - 2 * stood0);
+        const r = word.getBoundingClientRect(), y1 = at3(0, 1.80, 0)[1], pm = P3[2], ye = Math.min(H - 84, at3(0, 0, 1.15)[1] + 26); pl.nameAt(1.80, r.width / 2 / pm + 0.02); if (u > 0) { el.style.setProperty('--wy', (H / 2 + (Math.max(70, y1) - H / 2) * u).toFixed(1) + 'px'); el.style.setProperty('--ry', (r.width * 0.135 + 14).toFixed(1) + 'px'); el.style.setProperty('--ey', (H / 2 + Math.min(W * 0.15, 84) + 64 + (ye - H / 2 - Math.min(W * 0.15, 84) - 64) * u).toFixed(1) + 'px'); }
+        if (!FO.on) { FC.x = r.left + r.width / 2; FC.y = r.top + r.height / 2; } } }
       const wr = word.getBoundingClientRect(), rx = wr.width / 2 + 10, ry = wr.height / 2 + 8, wx = wr.left + wr.width / 2, wy = wr.top + wr.height / 2;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, W, H);
       if (FO.on) FO.k += (1 - FO.k) * (1 - Math.pow(0.94, k));
       const Dr = G && G.gb.drawn;   // his last frame as drawn (absent on an older engine: the ring alone)
+      const gA = lens ? at3(0, 0, 2.7 - lens.oz)[1] : 1e9, gB = lens ? at3(0, 0, 0.8)[1] : 1e9;
       for (let i = 0; i < N; i++) {
+        if (fo[i] && lens && !walking && !blown) { thrown(i, dt, k); continue; }
+        if (szK[i] !== 1 || al3[i] !== 1) { szK[i] += (1 - szK[i]) * (1 - Math.pow(0.9, k)); al3[i] = Math.min(1, al3[i] + dt * 3); if (Math.abs(szK[i] - 1) < 0.01) szK[i] = 1; }
         if (blown && G) {
           /* Onto HIS particle -- without ever throwing away the motion it has.
              Whatever it was doing as it came off him (flung up, rolling over
@@ -290,6 +315,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
           }
         }
         px[i] += vx[i] * k; py[i] += vy[i] * k;
+        if (lens && !walking && !blown) { const yF = gA + (gB - gA) * zF[i]; if (py[i] > yF) { if (vy[i] > 1.2) land3(px[i], yF, vy[i] / 5); py[i] = yF; if (vy[i] > 0) vy[i] *= -0.5; vx[i] += (Math.random() - 0.5) * 1.5; } }
       }
       // two passes, one fill each: neutral dots, then the accent ones on top
       // round dots, as he draws them; they grow to his size as they arrive
@@ -337,11 +363,16 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
         front[i] = fb[i] > 0.98 ? 1 : fb[i] < 0.02 ? 0 : 2;
       }
       const qs = (i) => {
-        const s0 = rad[i] * (1 + Math.min(4, Math.hypot(vx[i], vy[i]) * 0.04)) * 1.3 * zm[i];
+        const s0 = rad[i] * (1 + Math.min(4, Math.hypot(vx[i], vy[i]) * 0.04)) * 1.3 * zm[i] * szK[i] * Math.min(1, al3[i]);
         const r1 = Dl && Dl.r[gi[i]] > 0 ? Dl.r[gi[i]] : gz[i];
         return s0 + (r1 - s0) * grow * grow;
       };
       gF.setTransform(dpr, 0, 0, dpr, 0, 0); gF.clearRect(0, 0, W, H);
+      cv.style.opacity = blown ? String(1 - 0.55 * grow) : '';   // the whole layer at once, so beads that overlap do not add up to putty
+      if (lens && !blown) {                      // the wet: what hangs over it lies in it, and where one lands a ring runs out
+        const fade = walking ? Math.max(0, 1 - (now - walkT0) / 500) : 1; if (fade > 0) for (const h of [0, 1]) for (const near of [0, 1]) { g0.fillStyle = h ? core : rim; g0.globalAlpha = (near ? 0.30 : 0.12) * fade; g0.beginPath(); for (let i = 0; i < N; i++) { if (hot[i] !== h || al3[i] <= 0) continue; let y, up; if (fo[i]) { const o = i * 7; if (Q[o + 6] < 0) continue; at3(Q[o], -Q[o + 1] * 0.8, Q[o + 2]); y = P3[1]; up = Q[o + 1] / 1.1; } else { const yF = gA + (gB - gA) * zF[i]; up = (yF - py[i]) / (H * 0.2); y = yF + (yF - py[i]) * 0.6; } if (up < 0 || up > 1 || (up < 0.4) !== !!near) continue; const s = qs(i); g0.moveTo(px[i] + s * 0.8, y); g0.ellipse(px[i], y, s * 0.8, s * 2, 0, 0, 6.2832); } g0.fill(); }
+        g0.lineWidth = 1.1; g0.strokeStyle = '#efe6cf'; for (let j = rip.length - 1; j >= 0; j--) { const q = rip[j]; q.t += dt * 1.9; if (q.t >= 1) { rip.splice(j, 1); continue; } g0.globalAlpha = 0.6 * (1 - q.t) * fade; const w = 3 + Math.min(1.8, q.s) * 20 * q.t; g0.beginPath(); g0.ellipse(q.x, q.y, w, w * 0.24, 0, 0, 6.2832); g0.stroke(); } g0.globalAlpha = 1;
+      }
       if (lock < 1) for (const L of [0, 1]) for (const h of [0, 1]) {
         const g = L ? gF : g0;
         g.fillStyle = h ? core : rim;
@@ -379,7 +410,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
           const sx = qx(d), sy = qy(d);
           put(Dl.li[j], sx + (G.left + Dl.x[j] - sx) * b, sy + (G.top + Dl.y[j] - sy) * b, Dl.r[j] * (0.35 + 0.65 * b), Math.min(1, b * 3));
         }
-        const glow = 1 - 0.52 * lock;   // they end as light on the wall, not as beads on the glass
+        const glow = 1;   // they end as light on the wall, not as beads on the glass
         g0.globalAlpha = glow;
         for (let li = 0; li < head.length; li++) {
           if (head[li] < 0) continue;
@@ -461,8 +492,10 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#d9d2c
       if (blown || walking) return;
       el.querySelector('.intro-enter')?.classList.add('go');   // the button transforms on the way out
       if (me.ok) {                         // he walks through first
-        walking = true; me.on = true; me.api.start(W, H); dispatchEvent(new Event('cw:walk')); walkT0 = performance.now();
-        if (me.api.depth) { front.fill(1); curtainAt(); }   // he starts BEHIND the field: every dot is in front of him
+        walking = true; walkT0 = performance.now(); place?.()?.gen?.(false);
+        // the machine goes into the ground first; then he comes, over the place where it stood
+        setTimeout(() => { me.on = true; me.api.start(W, H); dispatchEvent(new Event('cw:walk')); }, place?.()?.genUp > 0.2 ? 780 : 0);
+        front.fill(1); curtainAt();   // he starts BEHIND the field: every dot is in front of him
         el.classList.add('walk');
         resolve('entered');
         return;

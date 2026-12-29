@@ -1176,3 +1176,6 @@ body.intro-dark #home-stage { opacity: 0; transition: none; }
 .ie-body { width: 168px; height: 52px; overflow: visible; box-shadow: none; animation: none; --pane: var(--gl-on); } .ie-ring { display: none; } .ie-face { background: none !important; color: var(--dark); font: 700 17px/1 var(--ui); letter-spacing: 0; text-transform: none; padding: 0; } .ie-arrow { stroke: var(--dark); }
 .ie-body::before { animation: ie-lamp 3.4s ease-in-out infinite; } @keyframes ie-lamp { 50% { filter: drop-shadow(0 0 16px rgba(255, 236, 200, .55)); } }
 .ie-shard { border-color: #fff; border-radius: 0; } .ie-wave { border-color: rgba(255, 255, 255, .8); }
+
+/* the name hangs over the generator, and Enter stands before it */
+#intro.depth .intro-word { top: var(--wy, 50%); } #intro.depth .intro-role { top: calc(var(--wy, 50%) + var(--ry, min(15vw, 84px))); } #intro.depth .intro-enter { top: var(--ey, calc(50% + min(15vw, 84px) + 64px)); }

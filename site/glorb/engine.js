@@ -40,7 +40,7 @@ export function createGlorb({ mini: __mini = false, host, theme: __theme = 'dark
   // hidden hero costs nothing and picks up exactly where it stopped
   let __paused = false; const __parked = new Set();
   const requestAnimationFrame = (f) => __paused ? (__parked.add(f), 0) : __real.requestAnimationFrame(f);
-  let __start = null, __floor = 1e9, __cy = null, __sk = 1, __mask = null;
+  let __start = null, __floor = 1e9, __fl = null, __cy = null, __sk = 1, __mask = null;
 
 const BANDS = 64, TAU = Math.PI * 2;
 
@@ -13135,7 +13135,11 @@ function loop() {
         }
       }
       // the page's strip: a flat floor he cannot go through (see tools/port-glorb.mjs)
-      if (py[i] > __floor) {
+      if (__fl) {
+        // the ground of the station: each has its own depth on it, lands there, and bounces
+        const yF = __fl.a + (__fl.b - __fl.a) * hash(i * 3 + 1);
+        if (py[i] > yF) { const sp = vy[i]; py[i] = yF - Math.random(); if (sp > 0) { vy[i] = -sp * (0.42 + 0.2 * Math.random()); vx[i] += (Math.random() - 0.5) * sp * 0.7; if (sp > 1.6) __fl.hit?.(px[i], yF, sp); } vx[i] *= 0.96; }
+      } else if (py[i] > __floor) {
         py[i] = __floor - Math.random() * 2;
         if (vy[i] > 0) vy[i] *= -0.18;
         vx[i] *= 0.9;
@@ -14435,7 +14439,8 @@ __start = loop;
     },
     resize() { __resize.forEach((f) => f()); },
     /** the strip's top edge in his canvas pixels (1e9 = no floor), and where his centre rests (null = middle) */
-    setFloor(y) { __floor = y; },
+    setFloor(y) { if (y && y.b) { __fl = y; __floor = 1e9; } else { __fl = null; __floor = y; } },
+    floorOf(i) { return __fl ? __fl.a + (__fl.b - __fl.a) * hash(i * 3 + 1) : 1e9; },
     /** a soft obstacle: { d: Float32Array w*h (0..1), w, h, x, y (canvas px of cell 0), s (px per cell) }, or null */
     setMask(m) { __mask = m || null; },
     setCentreY(y) { __cy = y; },

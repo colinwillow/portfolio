@@ -641,7 +641,7 @@ function warmVideo(it) { reelOf(it).slice(0, 2).forEach(warmClip); }
 const CASTWARM = { n: 0 };
 function warmCast(n = Infinity) {
   if (CASTWARM.n >= n) return; const from = CASTWARM.n; CASTWARM.n = n;
-  import('./train.js?v=7d22fa2f').catch(() => {});
+  import('./train.js?v=9db54152').catch(() => {});
   import('./rig.js?v=ae1a2db0').then(({ prefetchGLB }) => {
     for (const c of ABOARD.filter(a => a.from === CAST.game).slice(from, n)) { prefetchGLB(c.glb).catch(() => {}); if (c.anim) prefetchGLB(c.anim).catch(() => {}); }
   }).catch(() => {});
@@ -719,11 +719,11 @@ function backdrop(key) {
   WEAVE?.set(key);
   WEAVE?.visible(!own && !ride);
   if (!LINEUP && !lineupLoading && GLORB.ready)
-    lineupLoading = import('./train.js?v=7d22fa2f').then(m => {
+    lineupLoading = import('./train.js?v=9db54152').then(m => {
       LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onCar: def => { sheetFor(def.key); air(); }, onPick: (slug, more) => {
         if (more) { const el = document.createElement('a'); el.href = 'characters/' + slug; el.dataset.link = ''; document.body.appendChild(el); el.click(); el.remove(); return; }
         CHARPICK.want = slug; CHARPICK.show?.(slug); } });
-      if (DARK.on) { LINEUP.lights(false); LINEUP.deep(Math.max(0, Math.ceil(innerHeight - innerHeight * .7 + 4))); } backdrop(current()); if (DARK.lit) LINEUP.lights(true); if (DARK.on) setTimeout(() => document.getElementById('intro')?.classList.add('seen'), 350); setTimeout(() => LINEUP.warm(), 2500); });
+      LINEUP.dots = () => GLORB.api; if (DARK.on) { LINEUP.lights(false); setTimeout(() => { if (!DARK.lit) LINEUP.gen(true); }, 900); LINEUP.deep(Math.max(0, Math.ceil(innerHeight - innerHeight * .7 + 4))); } backdrop(current()); if (DARK.lit) LINEUP.lights(true); if (DARK.on) setTimeout(() => document.getElementById('intro')?.classList.add('seen'), 350); setTimeout(() => LINEUP.warm(), 2500); });
   if (LINEUP) {
     const here = !own;
     if (ride) { const from = LINEUP.home; if (!LINEUP._S.on && !from) LINEUP.toKey(ride, true); else if (from || (route()[1] && !CARS_OF[LINEUP.key]?.includes(gameOf(route()[1])?.slug))) LINEUP.toKey(ride); }
@@ -739,7 +739,7 @@ const current = () => route()[0] || (route().length ? latched : pressed) || 'hom
 const GLORB_DOT = 0.65;
 const glorbTheme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 if (GLORB_ON) document.body.classList.add('has-glorb');
-const glorbReady = GLORB_ON ? import('./glorb/engine.js?v=86d15747').then(m => {
+const glorbReady = GLORB_ON ? import('./glorb/engine.js?v=d1077016').then(m => {
   const api = m.createGlorb({ host: $('#glorb'), theme: glorbTheme(), bg: css('--bg') });
   // his dots at 65% of his own app's size: here he is a smaller thing on a busier page
   api.cfg.dot *= GLORB_DOT;
@@ -821,7 +821,7 @@ addEventListener('scroll', () => {
   const stage = document.body.classList.contains('stage-page');
   HEAD.sk += ((stage ? 2.8 : 1) - HEAD.sk) * 0.08; api.setScale(HEAD.sk);
   const R = api.centre.scale * 0.34, room = home ? headRest() : stage ? top * 1.05 : top;   // (stage: centred on his face and shoulders)
-  api.setFloor(top - 1);
+  const gnd = LINEUP?.floorPx?.(); api.setFloor(gnd ? { a: Math.min(gnd.a, top - 1), b: Math.min(gnd.b, top - 1), hit: LINEUP.ripple } : top - 1);
   // as the strip rises it catches him low, so his underside visibly flattens on it before he goes
   api.setCentreY(Math.min(room * HEAD_AT, top - R * 0.5));
   {
@@ -1326,7 +1326,7 @@ if (wantIntro && !/[?&]walk=side/.test(location.search)) {
   addEventListener('scroll', () => { if (!document.getElementById('intro')) rise(0, 500); }, { passive: true });   // never strand him low
 }
 const intro = wantIntro
-  ? import('./intro.js?v=5fbbf138').then(m => m.playIntro({ build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => GLORB.api, dotK: GLORB_DOT }))
+  ? import('./intro.js?v=e37fb747').then(m => m.playIntro({ place: () => LINEUP, build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => GLORB.api, dotK: GLORB_DOT }))
       .catch(err => console.warn('intro', err))
       .finally(() => { const t = setInterval(() => { if (!document.getElementById('intro')) { clearInterval(t); setTimeout(() => rise(), 2500); } }, 400); })   // (if the handoff never comes, rise anyway, once the intro has gone)
   : Promise.resolve();

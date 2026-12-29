@@ -19,6 +19,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=ae1a2db0';
 import { CARS, IN } from './train-cars.js?v=b9ed791e';
 import { snd } from './sound.js?v=398c62fc';
+import { generator } from './train-gen.js?v=ffe79a6d';
 import { visitor } from './train-visit.js?v=6cda63c7';
 import { TALKERS, converse, jaw } from './talk.js?v=f72e69d4';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
@@ -85,7 +86,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(TRAIN.fov, 1, 0.12, 140); scene.add(camera);
   camera.layers.enable(1);                      // (1 = what the wet floor does not show: ink, shadows, the floor itself)
   const bySlug = new Map(assets.map(a => [a.slug, a]));
-  const S = { dark: null, home: null, on: false, paused: false, dead: false, ground: 0, below: 14, restH: 0, exitUntil: 0, car: -1, sel: null, x: 0, wantX: 0, fling: 0, drag: null, roll: 0, t: 0, fly: null, cam: null, k: 1, spin: 0 };
+  const lensM = new THREE.Matrix4(), S = { gen: null, dark: null, home: null, on: false, paused: false, dead: false, ground: 0, below: 14, restH: 0, exitUntil: 0, car: -1, sel: null, x: 0, wantX: 0, fling: 0, drag: null, roll: 0, t: 0, fly: null, cam: null, k: 1, spin: 0 };
 
   // ---- the cars ----
   const cars = []; let at = 0;
@@ -100,7 +101,7 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
   /* HOME: the empty platform before the train. Colin (a canvas of his own, over this one) stands on it under
      a lamp; the ring he has behind him is thrown on the tunnel wall; both lie in the wet floor. */
   const HOME = { x: -14.5, z: 4.6, pitch: 0.165 }, ring = (() => { const c = document.createElement('canvas'), g = c.getContext('2d', { alpha: false }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uTex: { value: t }, uK: { value: 0 } }, vertexShader: 'varying vec2 vV; varying vec3 vP; void main(){ vV = uv; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { ...U, uTex: { value: t }, uK: { value: 0 } }, vertexShader: 'varying vec2 vV; varying vec3 vP; void main(){ vV = uv; vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: COMMON + `uniform sampler2D uTex; uniform float uK; varying vec2 vV; varying vec3 vP; void main(){ if (vP.y < uClip) discard; vec3 c = max(texture2D(uTex, vV).rgb - .075, 0.) * 1.1; float l = dot(c, vec3(.35, .45, .2)), n = texture2D(uNo, vP.xy * .21).g; vec3 q = mix(vec3(l) * vec3(1.06, 1.03, .92), c, .20);
         q *= .55 + .75 * smoothstep(.34, .60, n); q *= 1. - .55 * smoothstep(.55, 1., abs(vV.x - .5) * 2.); q = min(q * 1.25, vec3(.66)); gl_FragColor = vec4(q * uK * .74, 1.); }` })); m.frustumCulled = false; m.renderOrder = 5; camera.add(m); return { c, g, t, m }; })();
   const me = (() => { const c = document.createElement('canvas'), g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, uniforms: { uTex: { value: t } }, vertexShader: 'varying vec2 vV; void main(){ vV = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform sampler2D uTex; varying vec2 vV; void main(){ vec4 c = texture2D(uTex, vV); if (c.a < .3) discard; gl_FragColor = vec4(c.rgb / c.a * .9, 1.); }' })); m.layers.set(2); m.visible = false; m.frustumCulled = false; scene.add(m); return { c, g, t, m, n: 0 }; })();
@@ -333,8 +334,9 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
       if (c.gears) for (const m of c.gears) m.rotation.z = S.t * 0.35 * m.userData.w + (m.userData.w < 0 ? Math.PI / 24 : 0);
     }
     ring.m.material.uniforms.uK.value = damp(ring.m.material.uniforms.uK.value, S.home && !S.fly && !(S.dark && !S.dark.ring) ? 1 : 0, S.home ? 3 : 9, dt); ring.m.visible = ring.m.material.uniforms.uK.value > 0.02; if (ring.m.visible) { const D = 9, H = 2 * D * Math.tan(TRAIN.fov * Math.PI / 360); ring.m.position.set(0, 0, -D); ring.m.scale.set(H * camera.aspect, H, 1); if (S.home && !S.fly) throwRing(); } me.m.visible = !!S.home && !S.fly && me.n > 0 && !S.dark;
-    const cx = camera.position.x; let h = 0; for (const l of LAMPS) { const open = l.hang || l.acc ? cars.find(c => l.at[0] > c.x0 && l.at[0] < c.x0 + c.L)?.open ?? 1 : 1; l.k = (0.0 + open) * (l.sick && Math.sin(S.t * 1.7) > 0.4 && Math.sin(S.t * 31 + Math.sin(S.t * 13) * 3) > 0.2 ? 0.25 : 1); if (S.dark && l.on != null) l.k *= struck(l); if (l.hang) air.set(h++, l.k * l.air); } lamps(LAMPS.filter(l => l.k > 0.02), cx);
+    const cx = camera.position.x; let h = 0; for (const l of LAMPS) { if (l.gen) continue; const open = l.hang || l.acc ? cars.find(c => l.at[0] > c.x0 && l.at[0] < c.x0 + c.L)?.open ?? 1 : 1; l.k = (0.0 + open) * (l.sick && Math.sin(S.t * 1.7) > 0.4 && Math.sin(S.t * 31 + Math.sin(S.t * 13) * 3) > 0.2 ? 0.25 : 1); if (S.dark && l.on != null) l.k *= struck(l); if (l.hang) air.set(h++, l.k * l.air); } lamps(LAMPS.filter(l => l.k > 0.02), cx);
     U.uDim.value = 1; if (S.dark) { const t = S.dark.go < 0 ? 0 : S.t - S.dark.go; U.uDim.value = 1 + 1.25 * (1 - ease(clamp((t - .5) / 1.6, 0, 1))); if (t > 3.2) S.dark = null; } const d = cars[S.car]?.def; if (d) view.u.uAcc.value.lerp(rawC(d.acc), 0.1);
+    if (S.gen) { S.gen.step(dt); if (S.gen.gone) { LAMPS.splice(LAMPS.indexOf(S.gen.lamp), 1); S.gen.dispose(); S.gen = null; } }
     guest.step(dt, guestAt()); if (S.talk === 'colin' && (S.fly || S.home || !S.on)) hangup();
     for (const f of fleets) f.step(camera.position.x, half + 1);
     dust.material.uniforms.uX.value = 0; dust.material.uniforms.uY.value -= dt * 0.12; dust.material.uniforms.uCam.value = cx;
@@ -343,10 +345,14 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
      a stutter, and it holds. The clunk is on the frame of the first flash. */
   function struck(l) { const t = S.dark.go < 0 ? -1 : S.t - S.dark.go - l.on; if (t < 0) return l.sick ? .42 : 0; if (S.dark.said !== l.on && !(S.dark.said > l.on)) { S.dark.said = l.on; snd.play('clack', .5, .62, (l.at[0] - HOME.x) / 7, 0, .7); snd.play('switch', .3, .8, 0, 0, .5); } return t < .07 ? 1.25 : t < .17 ? .12 : t < .24 ? .9 : t < .36 ? .25 : 1; }
   // what is behind him on the page (his ring, the squares), copied small, as light on the wall
-  const feed = []; function throwRing() {
+  const rip = []; function throwRing() {
     const W = innerWidth, H = S.hpx, k = Math.min(1.5, 1000 / W), w = Math.round(W * k), h = Math.round(H * k); if (ring.c.width !== w || ring.c.height !== h) { ring.c.width = w; ring.c.height = h; ring.t.dispose(); }
     const g = ring.g; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighten'; let any = 0;
-    for (const s of host.querySelectorAll('canvas.glorb-c, canvas.weave')) if (s.width > 1 && !s.classList.contains('off')) { const q = s.width / (s.clientWidth || W); g.drawImage(s, 0, 0, W * q, H * q, 0, 0, w, h); any = 1; } if (any) ring.t.needsUpdate = true;
+    for (const s of host.querySelectorAll('canvas.glorb-c, canvas.weave')) if (s.width > 1 && !s.classList.contains('off')) { const q = s.width / (s.clientWidth || W); g.drawImage(s, 0, 0, W * q, H * q, 0, 0, w, h); any = 1; }
+    // the ground answers: each dot's own light lying under it in the wet, and a ring where one has just landed
+    const D = api.dots?.(), fl = api.floorPx(); if (D?.floorOf && fl) { const { x: X, y: Y, r: R } = D.drawn, n = Math.min(D.n, X.length), reach = H * .20; for (const [lo, hi, al] of [[0, .22, .20], [.22, .55, .11], [.55, 1, .05]]) { g.fillStyle = `rgba(226,224,208,${al})`; g.beginPath(); for (let i = 0; i < n; i++) { if (!(R[i] > 0)) continue; const f = D.floorOf(i), d = (f - Y[i]) / reach; if (d < lo || d >= hi) continue; const y = (f + (f - Y[i]) * .55) * k, r = R[i] * k; g.moveTo(X[i] * k + r * .55, y); g.ellipse(X[i] * k, y, r * .55, r * 1.5, 0, 0, 6.2832); } g.fill(); }
+      g.lineWidth = 1.6 * k; for (let i = rip.length - 1; i >= 0; i--) { const q = rip[i], a = (S.t - q.t) / .6; if (a >= 1) { rip.splice(i, 1); continue; } g.strokeStyle = `rgba(240,236,216,${(.7 * (1 - a)).toFixed(3)})`; g.beginPath(); g.ellipse(q.x * k, q.y * k, (4 + q.s * 26 * a) * k, (4 + q.s * 26 * a) * k * .24, 0, 0, 6.2832); g.stroke(); } }
+    if (any) ring.t.needsUpdate = true;
   }
   let odd = 0, beat = 0;
   function draw() {                            // the wet floor's picture first (small, every second frame), then the station
@@ -370,6 +376,13 @@ export function createTrain(host, assets, { onPick = () => {}, onCar = () => {},
     /** where his soles are on the page (y), how tall he is there, and his x */
     colinAt(x, f, px) { if (!S.home) return; const q = S.home; q.x = x; q.f = f - (S.offY || 0); q.px = px; const m = 1.85 / px; me.m.position.set(HOME.x + (x - innerWidth / 2) * m, 0, HOME.z); },
     mirrorColin(src) { if (!S.home || S.fly || !src.width || (me.n++ & 1)) return; const h = 360, w = Math.round(h * src.width / src.height); if (me.c.width !== w) { me.c.width = w; me.c.height = h; me.t.dispose(); } me.g.clearRect(0, 0, w, h); me.g.drawImage(src, 0, 0, w, h); me.t.needsUpdate = true; const H = 1.85 * 1.24; me.m.scale.set(H * w / h, H, 1); me.m.position.y = H / 2 - H * 0.0968 + 0.03; },
+    /** where the platform's ground is on the page, back edge to just before his feet; null when he is not on it */
+    floorPx() { if (!S.on || !S.home || S.fly || S.gen) return null; const H = S.hpx || 400, y = z => (1 - v.set(HOME.x, 0, z).project(camera).y) / 2 * H; return { a: y(2.7), b: y(HOME.z + .9) }; }, ripple(x, y, s) { if (rip.length < 36 && S.t - (rip.last || 0) > .02) { rip.last = S.t; rip.push({ x, y, t: S.t, s: Math.min(1.6, s / 5) }); } }, dots: null,
+    /** the generator on the platform: true = it unfolds out of the floor, false = it folds away for good */
+    gen(v) { if (v && !S.gen) { S.gen = generator(scene, new THREE.Vector3(HOME.x, 0, HOME.z)); LAMPS.push(S.gen.lamp); } if (!S.gen) return; S.gen.open(v); if (v) return;
+      snd.play('servo', .3, .6, 0, 0, .5); snd.play('servo', .22, .8, 0, .22, .5); for (let i = 0; i < 3; i++) snd.play('clack', .32, .7 + i * .08, (i - 1) * .3, .34 + i * .13, .6); snd.play('latch', .4, .7, 0, .95, .7); snd.play('door', .22, .7, 0, .55, .6); }, get genUp() { return S.gen?.up || 0; }, nameAt(y, w) { S.gen?.nameAt(y, w); },
+    /** the lens on the platform, for things drawn over it on the page: world metres to page pixels */
+    lens() { const r = cv.getBoundingClientRect(); lensM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); return { m: lensM.elements, x: r.left, y: r.top, w: r.width, h: r.height, ox: HOME.x, oz: HOME.z, core: S.gen?.core, front: 2.62 }; },
     /** false: the platform before anybody has come (one sick lamp); true: strike the lamps, one after another */
     lights(v) { if (v === false) S.dark = { go: -1, said: -1, ring: 0 }; else if (S.dark && S.dark.go < 0) S.dark.go = S.t; }, deep(px) { S.deep = px; }, ringOn() { if (S.dark) S.dark.ring = 1; },
     warm() { build(cars[0]); cars[0].g.visible = false; },
