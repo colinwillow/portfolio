@@ -11,7 +11,7 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
-import { relax } from './stand.js?v=43c9c7b8';
+import { relax } from './stand.js?v=f389fb32';
 import { DRACOLoader } from '../vendor/DRACOLoader.js';
 
 let loader;

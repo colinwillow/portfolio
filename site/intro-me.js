@@ -6,7 +6,7 @@
 import { paint, alone } from './ink.js?v=66f95e0c';
 import { snd } from './sound.js?v=398c62fc';
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=5c4fbd1e';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=6627fce3';
 
 export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
   const c = await loadCharacter(new URL('../models/colin.glb', import.meta.url).href);

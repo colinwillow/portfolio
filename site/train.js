@@ -16,13 +16,13 @@
 //   * no post-processing, no shadow maps: the light is in the bake, and the resolution drops
 //     by itself if frames run long.
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=5c4fbd1e';
-import { CARS, IN } from './train-cars.js?v=498390f9';
+import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=6627fce3';
+import { CARS, IN } from './train-cars.js?v=5fd77054';
 import { snd } from './sound.js?v=398c62fc';
 import { backdrop } from './train-ring.js?v=85e37a11';
 import { generator } from './train-gen.js?v=43021936';
-import { visitor } from './train-visit.js?v=e0458ece';
-import { TALKERS, converse, jaw } from './talk.js?v=6d662578';
+import { visitor } from './train-visit.js?v=0701f596';
+import { TALKERS, converse, jaw } from './talk.js?v=2c888820';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
 import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=ecf32aef';
 

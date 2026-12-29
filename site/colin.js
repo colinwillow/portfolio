@@ -14,7 +14,7 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { paint, alone } from './ink.js?v=66f95e0c';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=5c4fbd1e';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=6627fce3';
 import { mouth, speakBuffer, hush, VISEME, JAW } from './speech.js?v=86e3fd1c';
 
 export const BRAIN = 'https://orb-brain.colinwillowtree.workers.dev';
