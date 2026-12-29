@@ -80,6 +80,7 @@ def machines():
     for k, x in enumerate(range(120, 2000, 268)): dc.ellipse((x, 700, x + 16, 716), fill=0)
     finish('machines', A(c), A(a), (255, 176, 31), lean=7, drips=9, dry=.45, rough=.8)
 HAND = {'S': [[(.95, .12), (.55, -.02), (.10, .22), (.18, .62), (.80, .84), (.92, 1.24), (.45, 1.52), (-.12, 1.36)]], 'T': [[(-.10, .10), (1.12, -.06)], [(.52, .02), (.42, 1.62)]], 'R': [[(.16, -.02), (.06, 1.55)], [(-.06, .08), (.70, -.06), (.98, .32), (.62, .74), (.14, .82)], [(.40, .80), (1.10, 1.58)]], 'A': [[(-.06, 1.58), (.52, -.10), (.98, 1.52)], [(.12, .98), (.92, .90)]], 'Y': [[(.0, -.04), (.50, .70)], [(1.08, -.12), (.30, 1.62)]]}
+HAND.update({'G': [[(1.02, .16), (.62, -.06), (.12, .26), (-.02, .86), (.22, 1.42), (.72, 1.52), (1.02, 1.18), (1.02, .84)], [(1.10, .82), (.56, .88)]], 'M': [[(-.04, 1.58), (.10, -.06)], [(.10, -.06), (.52, .92)], [(.52, .92), (1.04, -.10)], [(1.04, -.10), (1.16, 1.54)]], 'E': [[(.14, -.02), (.04, 1.50)], [(-.02, .04), (.96, -.08)], [(.10, .74), (.80, .66)], [(.02, 1.50), (1.00, 1.40)]]})
 def curvy(p, n=10): 
     out = []; q = [p[0]] + p + [p[-1]]
     for i in range(1, len(q) - 2): out += [tuple(.5 * (2 * q[i][k] + (q[i + 1][k] - q[i - 1][k]) * t + (2 * q[i - 1][k] - 5 * q[i][k] + 4 * q[i + 1][k] - q[i + 2][k]) * t * t + (3 * q[i][k] - q[i - 1][k] - 3 * q[i + 1][k] + q[i + 2][k]) * t ** 3) for k in (0, 1)) for t in (j / n for j in range(n))]
@@ -95,6 +96,16 @@ def strays():
     st = [(1610 + math.cos(-math.pi / 2 + i * math.tau * 2 / 5) * 92, 150 + math.sin(-math.pi / 2 + i * math.tau * 2 / 5) * 92) for i in range(6)]; e.line(st, fill=255, width=20, joint='curve'); e.line(curvy([(90, 760), (620, 700), (1180, 730), (1690, 640), (1500, 735), (900, 800), (420, 830)], 20), fill=255, width=26, joint='curve')
     e.line([(150, 170), (190, 60), (255, 130), (318, 30), (372, 118), (440, 40), (462, 158), (150, 170)], fill=255, width=20, joint='curve')                      # the crown the other titles wear
     finish('strays', A(c), np.minimum(A(a), 1 - A(c)), (255, 122, 208), lean=10, drips=9)
+def games():
+    W, Hh = 1700, 760; c, a = Image.new('L', (W, Hh)), Image.new('L', (W, Hh)); d, e = ImageDraw.Draw(c), ImageDraw.Draw(a); x = 130
+    for i, ch in enumerate('GAMES'):
+        s = 262 + [18, -8, 6, -6, 14][i]; y = 170 + [0, -20, 8, -14, -4][i]
+        for p in HAND[ch]:
+            q = curvy([(x + u * s * .92 + (1.5 - v) * s * .18, y + v * s) for u, v in p], 40)
+            for j, (px, py) in enumerate(q): k = j / (len(q) - 1); dx, dy = (q[min(j + 1, len(q) - 1)][0] - q[max(j - 1, 0)][0]), (q[min(j + 1, len(q) - 1)][1] - q[max(j - 1, 0)][1]); m = 100 * (.62 + .38 * abs(math.sin(math.atan2(dy, dx) + .7))) * (1 - .3 * k ** 4); d.ellipse((px - m / 2 * 1.1, py - m / 2, px + m / 2 * 1.1, py + m / 2), fill=255)
+        x += s * (1.32 if ch == 'M' else 1.14)
+    e.line(curvy([(90, 668), (620, 628), (1180, 640), (1600, 590), (1420, 662), (900, 700)], 20), fill=255, width=28, joint='curve')
+    finish('games', A(c), np.minimum(A(a), 1 - A(c)), (255, 157, 60), lean=10, drips=6)
 def from_art():
     r, g, b, a = art('korajin/images/korajin/korajin_spiritkeeper_logo.webp', (0, 0, 1200, 597)); cr = sm(g, .42, .58) * a; red = sm(r - g, .30, .45) * sm(r, .5, .65) * (1 - cr) * a; cr[430:, :] = 0; red[430:, :940] = 0; finish('korajin', clean(cr, 60), clean(red, 60), (255, 157, 60), lean=8, drips=5, dry=.2, rough=.6)
     r, g, b, a = art('colinwillow/jax/images/logo_cyanide.webp'); cy = sm(g - r, .15, .40) * sm(g, .35, .55) * a; mg = sm(r - g, .25, .45) * sm(r, .45, .65) * a; cy[425:, 370:850] = 0; mg[425:, 370:850] = 0; finish('cyanide', clean(cy, 300), clean(mg * (1 - cy), 200), (40, 232, 255), lean=14, drips=5, rough=.7)
@@ -102,5 +113,5 @@ def from_art():
     r, g, b, a = art('portfolio/site/shots/zap-n-clancy-key.webp', (20, 0, 640, 500)); i = Image.new('L', (620, 500)); ImageDraw.Draw(i).polygon([(20, 40), (120, 0), (482, 0), (486, 70), (452, 200), (452, 330), (390, 360), (380, 372), (200, 440), (160, 480), (120, 470), (80, 330), (40, 330)], fill=255); M = A(i)
     wh = sm(np.minimum(np.minimum(r, g), b), .72, .86); yy, xx = np.mgrid[0:500, 0:620]; wh *= yy > np.where(xx < 330, 262, 262 - (xx - 330) * .62); orr = sm(r - b, .35, .55) * sm(r, .6, .75); up = lambda m: A(L(m).resize((1860, 1500), Image.LANCZOS))
     finish('zap-n-clancy', clean(up(wh * M), 500), clean(up(orr * M), 1200), (182, 255, 58), lean=12, drips=5, rough=.8)
-ALL = {'art': from_art, 'night': night, 'machines': machines, 'strays': strays}
+ALL = {'art': from_art, 'night': night, 'machines': machines, 'strays': strays, 'games': games}
 if __name__ == '__main__': [ALL[n]() for n in (sys.argv[1:] or ALL)]

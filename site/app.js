@@ -1,5 +1,5 @@
 import { SITE, SECTIONS, PLAY, ASSETS, SCRIPTS, TUTORIALS, SUPPORT, SOCIALS, WEB, STUDIOS, MOTION, WORKBENCH, WRITING, GUMROAD, SONGS, SFX, ABOUT, PRINTS } from './content.js?v=d6915ada';
-import { onAccent, nextPreset, randomAccent, initTheme, setTheme, sectionColours } from './palette.js?v=7fa72879';
+import { onAccent, nextPreset, randomAccent, initTheme, setTheme, sectionColours } from './palette.js?v=f4fae9eb';
 
 const BASE = window.BASE || '/';
 // Which build this is (the content hash npm run bump stamped on app.js) -- in the footer, so a phone can say.
@@ -155,7 +155,7 @@ function charPicker(root, { home = false } = {}) {
     if (home) { latch('characters', false, true); toShelf(root.querySelector('#shelf-characters')); } else scrollTo({ top: 0, behavior: 'smooth' });
     LINEUP?.focus(slug); mark(slug);
   }));
-  return { destroy() { CHARPICK.show = null; CHARPICK.want = null; LINEUP?.focus(null); } };
+  return { destroy(keep) { CHARPICK.show = null; if (keep) return; CHARPICK.want = null; LINEUP?.focus(null); } };
 }
 
 // one face: the same on the home shelf and the Characters page
@@ -169,6 +169,43 @@ const charGroups = face => [...new Set(ABOARD.map(a => a.from))].map(g =>
   `<div class="char-group"><h4 class="char-game">${esc(g)}</h4><div class="rail figures">${ABOARD.filter(a => a.from === g).map(face).join('')}</div></div>`).join('');
 
 // ---- pages ----------------------------------------------------------------
+/* A GAME'S PAGE, under its car. Swipe the train and this follows: the way in, the trailer playing
+   quietly (tap it for the whole thing with its sound), what it is, and who is aboard. */
+const tagImg = key => `<img class="tag" src="site/tags/${key}.webp?v=1" alt="">`;
+function sheet(car, only) {
+  const its = CARS_OF[car].map(gameOf).filter(Boolean), cast = ABOARD.filter(a => its.some(it => a.from === it.title || a.also?.includes(it.title) || (it.slug === 'korajin' && /^Korajin/.test(a.from))));
+  if (only) its.sort((a, b) => (b.slug === only) - (a.slug === only));
+  const one = it => { const reel = reelOf(it), t = it.trailer && 'site/video/trailer-' + it.trailer;
+    return `<section class="g-sheet"><div class="g-main">
+      <div class="g-head">${it.icon ? `<img class="app" src="site/icons/${esc(it.icon)}.webp" alt="">` : ''}<div><h2>${esc(it.title)}</h2><span>${STATUS[it.status]}</span></div></div>
+      <p>${esc(it.blurb)}</p>
+      <div class="g-go">${ext(it.url, 'Play it', 'plate hot')}${t ? `<button class="plate" data-trailer="${esc(it.trailer)}">▶ Trailer</button>` : ''}</div>
+      <div class="g-qr"><img src="site/qr/${esc(it.slug)}.svg" alt="QR code: open ${esc(it.title)} on your phone" width="84" height="84"><span>Made for a phone. Point your camera here and play it with two thumbs.</span></div></div>
+      ${reel.length || gameArt(it) ? `<figure class="screen"${t ? ` data-trailer="${esc(it.trailer)}"` : ''}>${reel.length ? `<video data-src="site/video/${esc(reel[0])}.mp4" poster="site/video/${esc(reel[0])}.jpg" muted loop playsinline preload="none"></video>` : `<img src="site/shots/${esc(gameArt(it))}.webp" alt="${esc(it.title)}">`}${t ? '<b>▶ Trailer, with sound</b>' : ''}</figure>` : ''}</section>`; };
+  const pics = its.flatMap(it => (it.gallery || []).filter(g => g !== gameArt(it) || reelOf(it).length).map(g => `<img src="site/shots/${esc(g)}.webp" alt="${esc(it.title)}" loading="lazy">`));
+  const rest = PLAY.filter(x => !carOf(x.slug));
+  return `<div class="wrap g-page">${its.map(one).join('')}
+    ${cast.length ? `<h3 class="sub">Aboard</h3><div class="shelf-figures char-page game-cast"><div class="rail figures">${cast.map(charFace).join('')}</div></div>` : ''}
+    ${pics.length ? `<div class="gallery">${pics.join('')}</div>` : ''}
+    <h3 class="sub">More to play</h3><div class="rail">${rest.map(it => link('play/' + it.slug, `${appIcon(it)}<div class="tile-meta"><b>${esc(it.title)}</b><span>${esc(it.kind)} · ${STATUS[it.status]}</span></div>`, 'tile game')).join('')}</div>
+    <p class="soon">${link('characters', 'Everybody, on one page, and the 3D-print statues')}</p>${foot()}</div>`;
+}
+/** the train has come to another car: its page, without a reload or a jump */
+function sheetFor(key) {
+  if (!carHere() || route()[0] !== 'play' || !CARS_OF[key]) return; const at = view.dataset.car || carHere(); if (at === key && view.querySelector('.g-page')) { view.dataset.car = key; return; }
+  view.dataset.car = key; history.replaceState(null, '', BASE + 'play/' + CARS_OF[key][0]); const it = gameOf(CARS_OF[key][0]); document.title = `${it.title} — ${SITE.name}`;
+  mounted?.destroy(true); view.innerHTML = sheet(key); mounted = charPicker(view); wireVideos(); view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
+}
+/** the whole trailer over everything, with its sound: upright on an upright screen */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-trailer]'); if (!b) return; e.preventDefault(); const t = 'site/video/trailer-' + b.dataset.trailer + (innerHeight > innerWidth ? '-tall' : '');
+  const el = document.createElement('div'); el.className = 'cinema'; el.innerHTML = `<video src="${t}.mp4" poster="${t}.jpg" controls autoplay playsinline></video><button aria-label="Close">×</button>`;
+  const was = music.playing; if (was) music.el.pause(); const shut = () => { el.remove(); removeEventListener('keydown', key); if (was) music.play(); }, key = k => k.key === 'Escape' && shut(); addEventListener('keydown', key);
+  el.onclick = k => { if (k.target.tagName !== 'VIDEO') shut(); }; document.body.appendChild(el); el.querySelector('video').play().catch(() => {});
+}, true);
+const KEYART = { play: 2.913, assets: 3.038, motion: 2.923, web: 2.625, scripts: 2.971, studios: 2.962, writing: 3.24,
+  audio: 2.673, workbench: 3.225, about: 2.647, characters: 3.373, tutorials: 2.951 };
+const CARCOL = { korajin: '#ff9d3c', cyanide: '#28e8ff', 'goal-hogs': '#ff2470', 'silent-night-shift': '#ff4a36', 'zap-n-clancy': '#b6ff3a', strays: '#ff7ad0' };
 const PAGES = {
   // THE AISLE. Nothing on the home page is hidden behind a click: every section
   // is a shelf, laid out so you can walk past it and see what's on it. The
@@ -178,7 +215,7 @@ const PAGES = {
     const shelf = (key, body, { more = '', cls = '' } = {}) => {
       const s = sectionOf(key), n = String(SECTIONS.indexOf(s) + 1).padStart(2, '0');
       return `<section class="shelf ${cls}" id="shelf-${key}">
-        <header class="shelf-head">${link(key, `<i>${n}</i><h3>${esc(s.label)}</h3>`)}<p>${esc(s.blurb)}</p>
+        <header class="shelf-head">${link(key, KEYART[key] ? `<i>${n}</i><h3 class="lett" aria-label="${esc(s.label)}" style="--art:url(${new URL(`site/keys/${key}.webp`, document.baseURI).href});--ar:${KEYART[key]}"></h3>` : `<i>${n}</i><h3>${esc(s.label)}</h3>`)}<p>${esc(s.blurb)}</p>
           ${link(key, (more || 'See all') + ' →', 'shelf-more')}</header>${body}</section>`;
     };
     const rail = inner => `<div class="rail" tabindex="0">${inner}</div>`;
@@ -189,8 +226,7 @@ const PAGES = {
       <b>${esc(w.title)}</b><q>${esc(w.excerpt || '')}</q>`, 'essay-card'));
     const sites = [...WEB, ...STUDIOS.filter(s => s.slug !== 'unknown')];
     return `<div class="aisle" id="index">
-      ${shelf('play', rail(games.join('')), { more: 'All games' })}
-      ${shelf('characters', `${charGroups(charFace)}`, { more: 'All characters', cls: 'shelf-figures' })}
+      ${shelf('play', `<div class="cars">${Object.keys(CARS_OF).filter(k => k !== 'machines').map(k => link('play/' + CARS_OF[k][0], tagImg(k), 'carside').replace('<a ', `<a style="--b:${CARCOL[k]}" aria-label="${esc(CARS_OF[k].map(g => gameOf(g).title).join(', '))}" `)).join('')}</div>${rail(PLAY.filter(x => !carOf(x.slug)).map(it => games[PLAY.indexOf(it)]).join(''))}`, { more: 'All aboard' })}
       ${shelf('motion', `<div class="wall">${clips.join('')}</div>`, { more: `All ${MOTION.length} clips` })}
       ${shelf('writing', `<div class="rail">${essays.join('')}</div>`)}
       ${shelf('web', rail(sites.map(it => (it.url ? ext : (h, i, c) => `<div class="${c}">${i}</div>`)(it.url, `${cover(it)}
@@ -211,6 +247,7 @@ const PAGES = {
     if (slug) {
       const it = PLAY.find(x => x.slug === slug || x.aliases?.includes(slug));
       if (!it) return missing();
+      if (carOf(slug)) { after = () => { mounted = charPicker(view); }; return sheet(carOf(slug), it.slug); }
       // its icon beside its name; its wide art is not on the page any more -- it is the header behind
       // Colin (gameArt / backdrop), standing in for gameplay footage until there is some
       const wide = gameArt(it);
@@ -234,16 +271,8 @@ const PAGES = {
           return cast.length ? `<h3 class="sub">Characters</h3><div class="shelf-figures char-page game-cast"><div class="rail figures">${cast.map(charFace).join('')}</div></div>` : ''; })()}
         <p class="soon">App Store and Google Play badges go here when it ships.</p>${foot()}</div>`;
     }
-    // the SAME tiles as the homepage's shelf -- icon, name, kind and status -- so the Games page
-    // and the Games row on the homepage are one look, whichever way you arrive
-    const tile = it => link('play/' + it.slug, `${appIcon(it)}
-      <div class="tile-meta"><b>${esc(it.title)}</b><span>${esc(it.kind)} · ${STATUS[it.status]}</span></div>`, 'tile game');
-    const row = list => `<div class="rail" tabindex="0">${list.map(tile).join('')}</div>`;
-    // no crumbs or lede here: the section name is already in the header, so the games come first.
-    // ${head(s)} puts them back.
-    return `<div class="wrap">
-      <h3 class="sub">Games</h3>${row(PLAY.filter(x => x.kind === 'Game'))}
-      <h3 class="sub">Apps</h3>${row(PLAY.filter(x => x.kind !== 'Game'))}${foot()}</div>`;
+    after = () => { mounted = charPicker(view); };
+    return sheet('korajin');
   },
 
   characters(slug) {
@@ -252,7 +281,7 @@ const PAGES = {
       const pr = PRINTS.find(x => x.slug === slug);
       if (pr) {
         const ch = pr.char && ASSETS.find(x => x.slug === pr.char);
-        after = () => import('./viewer.js?v=625b80c4').then(m => { mounted = m.mountViewer($('#viewer'), { url: pr.glb, print: pr }); });
+        after = () => import('./viewer.js?v=0f19342f').then(m => { mounted = m.mountViewer($('#viewer'), { url: pr.glb, print: pr }); });
         return `<div class="wrap">${crumbs(link('characters', 'Characters'), esc(pr.title))}
           <h2 class="title">${esc(pr.title)}</h2>
           <p class="lede">3D-print statue. ${esc(pr.blurb)}${ch ? ` The game version is ${link('characters/' + ch.slug, esc(ch.title))}.` : ''}</p>
@@ -262,7 +291,7 @@ const PAGES = {
       const it = ASSETS.find(x => x.slug === slug);
       if (!it) return missing();
       const pr2 = PRINTS.find(x => x.char === it.slug);
-      after = () => import('./viewer.js?v=625b80c4').then(m => {
+      after = () => import('./viewer.js?v=0f19342f').then(m => {
         const a = m.mountViewer($('#viewer'), { url: it.glb, prefer: it.prefer, anim: it.anim, borrow: it.borrow, arms: it.arms, retarget: it.retarget });
         const b = pr2 && m.mountViewer($('#viewer-print'), { url: pr2.glb, print: pr2 });
         mounted = { destroy() { a.destroy(); b?.destroy(); } };
@@ -437,11 +466,11 @@ const GLORB_ON = !new URLSearchParams(location.search).has('noglorb');
 function render() {
   mounted?.destroy(); mounted = null; after = null;
   const [sec, slug] = route();
-  const page = sec ? PAGES[sec] : PAGES.home;
+  const page = sec ? PAGES[sec] : PAGES.home; view.dataset.car = carHere() || '';
   document.body.classList.toggle('at-home', !sec);
   document.body.dataset.sec = sec || 'home';
   const wasStage = document.body.classList.contains('stage-page'), d0 = $('#deck')?.getBoundingClientRect().top - RLIFT.y;
-  document.body.classList.toggle('stage-page', sec === 'about' && !slug); document.body.classList.toggle('train-page', sec === 'characters' && !slug);   // a full-screen stage above the strip
+  document.body.classList.toggle('stage-page', sec === 'about' && !slug); document.body.classList.toggle('train-page', !!carHere());   // a full-screen stage above the strip
   if (wasStage !== document.body.classList.contains('stage-page') && d0 > 0 && d0 < innerHeight) requestAnimationFrame(() => glide(d0));
   view.innerHTML = page ? page(slug) : missing();
   reveal(view);
@@ -547,7 +576,14 @@ let WEAVE = null;   // the woven band pattern behind him, one per section (weave
    own instead -- Scripts is code raining past (coderain.js), loaded the first time
    it is needed. One place decides, so the backdrops can never both be showing. */
 let RAIN = null, rainLoading = null;
-const OWN_BACKDROP = { scripts: 'rain', characters: 'lineup' };
+/* THE SITE IS ONE PLACE: an underground platform (train.js). Colin stands on it on every page; the
+   Games are the train that is waiting further along, one car a game. CARS_OF: which games ride in which car. */
+const CARS_OF = { korajin: ['korajin'], cyanide: ['cyanide'], machines: ['cyanide'], 'goal-hogs': ['goal-hogs'], 'silent-night-shift': ['silent-night-shift'], 'zap-n-clancy': ['weirdport'], strays: ['shredworld', 'plutopia', 'rollergirl'] };
+const gameOf = slug => PLAY.find(x => x.slug === slug || x.aliases?.includes(slug));
+const carOf = slug => { const g = gameOf(slug)?.slug; return Object.keys(CARS_OF).find(k => CARS_OF[k].includes(g)) || null; };
+/** the car this address is about, or null when it is not a page of the train */
+const carHere = () => { const r = route(); return r[0] === 'play' ? (r[1] ? carOf(r[1]) : 'korajin') : r[0] === 'characters' ? (r[1] ? null : 'korajin') : null; };
+const OWN_BACKDROP = { scripts: 'rain' };
 let LINEUP = null, lineupLoading = null;
 window.cw = { get colin() { return colin; }, get GLORB() { return GLORB; }, get secTitle() { return secTitle; }, get LINEUP() { return LINEUP; }, get WEAVE() { return WEAVE; }, get RAIN() { return RAIN; } };   // console handles
 const CHARPICK = { show: null, want: null };
@@ -561,7 +597,8 @@ function castFor(slug) { const g = ASSETS.find(a => a.slug === slug)?.from; if (
 function gameArt(it) { return (it?.gallery || [])[0] || it?.shot || null; }
 function gameShown() {
   const r = route(); if (r[0] !== 'play' || !r[1]) return null;
-  const it = PLAY.find(x => x.slug === r[1] || x.aliases?.includes(r[1])); return it && (it.video || gameArt(it)) ? it : null;
+  if (carOf(r[1])) return null;   // (a game with a car of its own has the train up there)
+  const it = gameOf(r[1]); return it && (it.video || gameArt(it)) ? it : null;
 }
 let gameBg = null;
 /* WARM IT FIRST. Safari will not start a muted autoplay until it believes it can play the clip
@@ -598,8 +635,8 @@ function warmVideo(it) { reelOf(it).slice(0, 2).forEach(warmClip); }
 const CASTWARM = { n: 0 };
 function warmCast(n = Infinity) {
   if (CASTWARM.n >= n) return; const from = CASTWARM.n; CASTWARM.n = n;
-  import('./train.js?v=b43b09a3').catch(() => {});
-  import('./rig.js?v=b9df0f9e').then(({ prefetchGLB }) => {
+  import('./train.js?v=a36d7ba8').catch(() => {});
+  import('./rig.js?v=ae1a2db0').then(({ prefetchGLB }) => {
     for (const c of ABOARD.filter(a => a.from === CAST.game).slice(from, n)) { prefetchGLB(c.glb).catch(() => {}); if (c.anim) prefetchGLB(c.anim).catch(() => {}); }
   }).catch(() => {});
 }
@@ -671,20 +708,25 @@ function gameBackdrop() {
 }
 function backdrop(key) {
   key = key || 'home';
-  if (gameBackdrop()) { WEAVE?.visible(false); LINEUP?.visible(false); RAIN?.visible(false); return; }
-  const own = OWN_BACKDROP[key];
+  if (gameBackdrop()) { document.body.classList.remove('station', 'station-stage'); WEAVE?.visible(false); LINEUP?.visible(false); RAIN?.visible(false); return; }
+  const own = OWN_BACKDROP[key], ride = carHere(), stage = document.body.classList.contains('stage-page');
   WEAVE?.set(key);
-  WEAVE?.visible(!own);
-  if (own === 'lineup' && !LINEUP && !lineupLoading && GLORB.ready)
-    lineupLoading = import('./train.js?v=b43b09a3').then(m => {
-      LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onPick: (slug, more) => {
+  WEAVE?.visible(!own && !ride);
+  if (!LINEUP && !lineupLoading && GLORB.ready)
+    lineupLoading = import('./train.js?v=a36d7ba8').then(m => {
+      LINEUP = m.createTrain($('#glorb'), ABOARD, { colin: null, onCar: def => sheetFor(def.key), onPick: (slug, more) => {
         if (more) { const el = document.createElement('a'); el.href = 'characters/' + slug; el.dataset.link = ''; document.body.appendChild(el); el.click(); el.remove(); return; }
         CHARPICK.want = slug; CHARPICK.show?.(slug); } });
-      LINEUP.toGame(CAST.game); backdrop(current()); });
-  LINEUP?.visible(own === 'lineup');
-  if (own === 'lineup' && CHARPICK.want) LINEUP?.focus(CHARPICK.want);   // (visible() clears the pick; put it back)
+      backdrop(current()); setTimeout(() => LINEUP.warm(), 2500); });
+  if (LINEUP) {
+    const here = !own;
+    if (ride) { const from = LINEUP.home; if (!LINEUP._S.on && !from) LINEUP.toKey(ride, true); else if (from || (route()[1] && !CARS_OF[LINEUP.key]?.includes(gameOf(route()[1])?.slug))) LINEUP.toKey(ride); }
+    else LINEUP.atHome(true);
+    LINEUP.visible(here); document.body.classList.toggle('station', here && !ride && !stage); document.body.classList.toggle('station-stage', here && stage);
+    if (ride && CHARPICK.want) LINEUP.focus(CHARPICK.want);
+  }
   if (own === 'rain' && !RAIN && !rainLoading && GLORB.ready)
-    rainLoading = import('./coderain.js?v=a8e30b1c').then(m => { RAIN = m.createCodeRain($('#glorb'), () => GLORB.api); backdrop(current()); });
+    rainLoading = import('./coderain.js?v=6dd99a53').then(m => { RAIN = m.createCodeRain($('#glorb'), () => GLORB.api); backdrop(current()); });
   RAIN?.visible(own === 'rain');
 }
 const current = () => route()[0] || (route().length ? latched : pressed) || 'home';   // only called after boot
@@ -702,8 +744,8 @@ const glorbReady = GLORB_ON ? import('./glorb/engine.js?v=86d15747').then(m => {
   const bgQ = new URLSearchParams(location.search).get('bg');
   try { if (bgQ) localStorage.setItem('cw.bg', bgQ); } catch {}
   const BG = bgQ || (() => { try { return localStorage.getItem('cw.bg'); } catch { return null; } })() || 'mandala';
-  (BG === 'weave' ? import('./weave.js?v=339f448a').then(w => w.createWeave($('#glorb'), () => GLORB.api))
-    : import('./mandala.js?v=cb55971d').then(m => { const md = m.createMandala($('#glorb'), () => GLORB.api); vizHook(md, m.clock); return md; })).then(w => {
+  (BG === 'weave' ? import('./weave.js?v=1b0b18ce').then(w => w.createWeave($('#glorb'), () => GLORB.api))
+    : import('./mandala.js?v=0beba606').then(m => { const md = m.createMandala($('#glorb'), () => GLORB.api); vizHook(md, m.clock); return md; })).then(w => {
     WEAVE = w;   // Glorb's particles carve it, whichever it is
     WEAVE.theme(glorbTheme() === 'dark');
     onAccent(a => WEAVE.accent(a));          // its yarns are dyed in the site's accent
@@ -740,8 +782,8 @@ const svh = () => svhProbe.offsetHeight || innerHeight;
 /* Where the orb's centre sits in the stage, as a fraction of its height -- and his head sits on
    it, with his feet on the ground, so this one number is also how big he is: higher centre, taller
    Colin. 0.5 was the middle; 0.4 makes him about a fifth bigger. */
-const HEAD_AT = 0.4;
-const headRest = () => innerWidth > svh() ? Math.min(innerWidth * 2 / 3, svh() * 0.72) : svh() * 0.54;   // as --band in the CSS: tall on a phone, a 3:2 band on a wide screen
+const HEAD_AT = 0.36;
+const headRest = () => innerWidth > svh() ? Math.min(innerWidth * 2 / 3, svh() * 0.76) : svh() * 0.70;   // as --band in the CSS: tall on a phone, a 3:2 band on a wide screen
 const deckH = () => $('#deck')?.offsetHeight || 58;
 function headOffset() {
   if (HEAD.auto) return 0;
@@ -758,7 +800,6 @@ addEventListener('scroll', () => {
 (function headFrame() {
   requestAnimationFrame(headFrame);
   // a key pressed before Glorb was ready asked for the line-up and got nothing: ask again until it comes
-  if (WEAVE && !LINEUP && !lineupLoading && GLORB.ready && OWN_BACKDROP[current()] === 'lineup') backdrop(current());
   const home = !route().length, deckEl = $('#deck');
   document.body.classList.toggle('home-head', home && GLORB_ON);
   if (!deckEl) return;
@@ -780,20 +821,19 @@ addEventListener('scroll', () => {
   {
     // sized off the page AT REST, so scrolling only moves him: resizing his canvas every frame
     // as the hero shrank cleared it (the flashing) and shrank him with it
-    const lg = parseFloat(css('--ledge')) || 26, rest = headRest(), floor = rest - lg * 0.5;
+    const lg = parseFloat(css('--ledge')) || 26, station = document.body.classList.contains('station'), rest = home ? headRest() : Math.max(120, deckEl.offsetTop || headRest()), floor = rest - (station ? (home ? Math.min(132, rest * 0.225) : Math.min(46, rest * 0.12)) : lg * 0.5);
     const H = Math.round(Math.max(80, (floor - rest * HEAD_AT) / 0.749)), y = Math.round(floor + 0.0968 * H - H);
-    if (HOMESTAGE._h !== H) { HOMESTAGE._h = H; HOMESTAGE.style.height = H + 'px'; HOMESTAGE.style.top = y + 'px'; }
+    if (HOMESTAGE._h !== H || HOMESTAGE._y !== y) { HOMESTAGE._y = y; HOMESTAGE._h = H; HOMESTAGE.style.height = H + 'px'; HOMESTAGE.style.top = y + 'px'; }
     // where he stands: the hero spot (riding the scroll), or the line-up's seat for him, eased
     // between the two so stepping into the line is a move and not a cut
     const foot0 = y + H * 0.9032, px0 = H / 1.24, hx = innerWidth / 2;
-    LINEUP?.colinPx?.(px0);   // the line-up frames everyone so Colin is this size there too
     // on home, once you press a key he WALKS over and stands above it -- and follows it if the
     // row of keys is scrolled sideways; nothing pressed (or back at the top), centre stage
     let gx = hx;
     const on = home ? pressed : sectionOf(route()[0]) ? route()[0] : null;   // the key that is down
     // except Characters: there his seat is the middle of the line-up, so walking to the key first
     // only to be pulled back to the centre reads as a teleport -- he just waits where he is
-    if (!SEAT && on && on !== 'characters') {
+    if (!SEAT && on && on !== 'characters' && on !== 'play') {
       const kb = deck.querySelector(`.key[data-key="${on}"]`)?.getBoundingClientRect();
       if (kb?.width) gx = Math.max(48, Math.min(innerWidth - 48, kb.left + kb.width / 2));
     }
@@ -842,6 +882,8 @@ addEventListener('scroll', () => {
     }
     HOMESTAGE._seat = !!SEAT && Math.abs(P.k - want.k) < 0.01 && Math.abs(P.x - want.x) < 1;
     HOMESTAGE.style.transform = `translate(${(P.x - hx).toFixed(1)}px,${(P.f - foot0).toFixed(1)}px) scale(${P.k.toFixed(4)})`;
+    if (stage) { const c = document.querySelector('#mini.hero .mini-body canvas')?.getBoundingClientRect(); if (c?.height) LINEUP?.colinAt?.(c.left + c.width / 2, c.bottom - c.height * 0.0968 - deckEl.getBoundingClientRect().top + deckEl.offsetTop, c.height / 1.24); }
+    else LINEUP?.colinAt?.(P.x, want.f - top + rest, px0);   // (the lens on the platform is set by where he stands)
     HOMESTAGE.style.filter = P.lit < 0.995 ? `brightness(${P.lit.toFixed(3)})` : '';
     colin?.heroWalk?.(walk);
     HOMESTAGE.style.visibility = top < 0 ? 'hidden' : '';   // the strip has gone off the top, and the stage with it
@@ -909,9 +951,8 @@ function glorbShift() {
 function glorbPalette(hue = GVAR.to ? GVAR.to.hue : 0) {
   const api = GLORB.api; if (!api) return;
   const light = glorbTheme() === 'light';
-  if (!light && Math.abs(hue) < 0.5) { api.post({ glorb: 'palette' }); return; }
-  const rim = light ? '#8a64c2' : '#9a1cf0', core = light ? '#7fae6e' : '#72ec5c';
-  api.post({ glorb: 'palette', rim: hueHex(rim, hue), core: hueHex(core, hue * 0.6) });
+  // the light of this place: old white paint, and the lamps. A press leans them a little, never into neon
+  const lean = hue * 0.12; api.post({ glorb: 'palette', rim: hueHex('#9c9684', lean), core: hueHex('#f0a24a', lean) });
 }
 
 // ---- the deck ---------------------------------------------------------------
@@ -925,8 +966,6 @@ const deck = $('.deck-keys');
 // image, applied as a mask, so the key paints it -- quiet by default, lit in the accent
 // when it is the section you are on, right in either theme. `ar` is each word's width
 // over its height as cut from his strip, so every word keeps the same letter size.
-const KEYART = { play: 2.913, assets: 3.038, motion: 2.923, web: 2.625, scripts: 2.971, studios: 2.962, writing: 3.24,
-  audio: 2.673, workbench: 3.225, about: 2.647, characters: 3.373, tutorials: 2.951 };
 /* THE SECTION'S NAME, IN THE ORB: its own key lettering in the logo's violet-to-green, set in the
    middle of Glorb a little above Colin's head -- and it is SOLID to him: the lettering is drawn into
    a soft mask (1 inside the letters, fading to 0 just outside) that the engine pushes his particles
@@ -992,7 +1031,7 @@ function secTitle(sec) {
   }
   const M = secTitle.mask; if (M) api.setMask({ d: M.d, f: M.f, w: M.w, h: M.h, s: M.s, x: x - M.pad * M.s, y: y - M.pad * M.s });
 })();
-deck.innerHTML = SECTIONS.map(s => KEYART[s.key]
+deck.innerHTML = SECTIONS.filter(s => s.key !== 'characters').map(s => KEYART[s.key]
   ? `<a class="key art" href="${s.key}" data-key="${s.key}" aria-label="${esc(s.label)}"><span class="gw"><i class="glyph" style="--art:url(${new URL(`site/keys/${s.key}.webp`, document.baseURI).href});--ar:${KEYART[s.key]}"></i></span></a>`
   : `<a class="key" href="${s.key}" data-key="${s.key}"><b>${esc(s.label)}</b></a>`).join('');
 let latched = null;
@@ -1009,6 +1048,8 @@ function latch(key, show = true, press = false) {
   if (k && show) { const r = k.getBoundingClientRect(), d = deck.getBoundingClientRect();
     if (r.left < d.left + 20 || r.right > d.right - 20) deck.scrollBy({ left: r.left - d.left - d.width / 2 + r.width / 2, behavior: 'smooth' }); }
 }
+// THE WAY IN: one big sign on the platform. It is also where the train is.
+{ const a = Object.assign(document.createElement('a'), { href: 'play', id: 'games-sign' }); a.dataset.link = ''; a.innerHTML = '<img src="site/tags/games.webp?v=1" alt="Games"><i aria-hidden="true"></i>'; $('#deck').appendChild(a); }
 deck.addEventListener('pointerdown', e => { const k = e.target.closest('.key'); if (k) k.classList.add('down'); });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => deck.addEventListener(ev, () => deck.querySelectorAll('.key.down').forEach(k => k.classList.remove('down'))));
 deck.addEventListener('click', e => {
@@ -1018,7 +1059,7 @@ deck.addEventListener('click', e => {
   latch(key, false, true);
   glorbShift();
   WEAVE?.kick(0, 0, 0.6);
-  if (!route().length && shelf) toShelf(shelf);
+  if (!route().length && shelf && key !== 'play') toShelf(shelf);
   else go(key);
 });
 // the head stays put; the shelves slide up beneath it to this one
@@ -1031,7 +1072,7 @@ function toShelf(shelf) {
 let deckHold = 0;
 function deckSync() {
   const [sec] = route();
-  if (sec) return latch(sectionOf(sec) ? sec : null);
+  if (sec) return latch(sec === 'characters' ? 'play' : sectionOf(sec) ? sec : null);
   if (performance.now() < deckHold) return;
   let key = null;
   if (scrollY > 40) {
@@ -1253,7 +1294,7 @@ if (wantIntro && !/[?&]walk=side/.test(location.search)) {
   addEventListener('scroll', () => { if (!document.getElementById('intro')) rise(0, 500); }, { passive: true });   // never strand him low
 }
 const intro = wantIntro
-  ? import('./intro.js?v=8ab18b7f').then(m => m.playIntro({ build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => GLORB.api, dotK: GLORB_DOT }))
+  ? import('./intro.js?v=49abde5d').then(m => m.playIntro({ build: BUILD, role: SITE.role, bg: css('--bg'), glorb: () => GLORB.api, dotK: GLORB_DOT }))
       .catch(err => console.warn('intro', err))
       .finally(() => { const t = setInterval(() => { if (!document.getElementById('intro')) { clearInterval(t); setTimeout(() => rise(), 2500); } }, 400); })   // (if the handoff never comes, rise anyway, once the intro has gone)
   : Promise.resolve();
@@ -1273,5 +1314,5 @@ const ITEMS = [
   ...WRITING.map(w => ({ title: w.title, path: 'writing/' + w.slug })),
 ];
 if (!q.has('nocolin')) intro.then(() => new Promise(r => setTimeout(r, 900))).then(() =>
-  import('./colin.js?v=1d9601e2').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
+  import('./colin.js?v=a11ae92b').then(m => { colin = m.createMiniColin({ go, known: KNOWN, items: ITEMS, pageOf: () => '/' + route().join('/') }); colinWait.forEach(f => f(colin)); }))
   .catch(err => console.warn('mini colin unavailable', err));

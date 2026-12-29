@@ -90,7 +90,7 @@ export function setTheme(t) {
 export function initTheme() {
   let t = null;
   try { t = localStorage.getItem('cw.theme'); } catch {}
-  if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  t = 'dark';   // the site is one place now, and it is night there (the light version is retired)
   setTheme(t);
 }
 

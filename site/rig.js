@@ -176,6 +176,7 @@ export async function loadCharacter(url, onProgress, { anim = null, borrow = nul
   const g = await loadGLTF(url, onProgress);
   const model = g.scene;
   let tris = 0, joints = 0;
+  { const hid = []; model.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && /collider|hitbox/i.test(o.name)) hid.push(o); }); hid.forEach(o => o.removeFromParent()); }   // a game's invisible hit shapes, left in the file: not part of the body
   model.traverse(o => {
     if (!o.isMesh) return;
     o.frustumCulled = false;            // skinned bounds lie; a culled hero is a vanished hero

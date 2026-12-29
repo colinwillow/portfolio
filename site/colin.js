@@ -14,7 +14,7 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { paint, alone } from './ink.js?v=66f95e0c';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=b9df0f9e';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=ae1a2db0';
 import { mouth, speakBuffer, hush, VISEME, JAW } from './speech.js?v=86e3fd1c';
 
 export const BRAIN = 'https://orb-brain.colinwillowtree.workers.dev';
@@ -404,7 +404,7 @@ export function createMiniColin({ go, known, items, pageOf }) {
         f.infl[i] = k === 'colinhead' ? 1 : f.infl[i] + (target - f.infl[i]) * (1 - Math.exp(-28 * dt));
       }
     }
-    alone(canvas.width, canvas.height, renderer.getPixelRatio()); renderer.render(scene, camera);
+    alone(canvas.width, canvas.height, renderer.getPixelRatio()); renderer.render(scene, camera); window.cw?.LINEUP?.mirrorColin?.(canvas);   // (his picture for the wet floor, taken while it is still on the canvas)
   }
 
   loadCharacter(new URL('../models/colin.glb', import.meta.url).href).then(c => {

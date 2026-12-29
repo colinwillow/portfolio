@@ -1038,3 +1038,88 @@ canvas.train:active { cursor: grabbing; }
 body.train-on #hud .logo { --logo-c: #fff; --logo-o: #fff; color: #fff; filter: drop-shadow(0 1px 6px rgba(0, 0, 0, .7)); }
 .trailer { display: block; width: 100%; max-width: 960px; aspect-ratio: 16 / 9; margin: 22px 0; border-radius: 14px; background: #120a20; }
 .trailer.tall { aspect-ratio: 9 / 16; max-width: 420px; max-height: 82svh; margin-inline: auto; }
+
+/* =====================================================================================
+   THE PLATFORM. The whole site is one underground station (train.js): the stage at the top
+   is the lit part of it, and what is under the strip is the same tiled wall, out of the light.
+   Neutral throughout; the only colour is each thing's own accent, as a line of light.
+   ===================================================================================== */
+:root, :root[data-theme="dark"] { --bg: #0b0d0e; --sheet: #101314; --card: #171b1c; --line: #272d2f; --ink: #ece7da; --muted: #969a94;
+  --plate: linear-gradient(180deg, #23292b, #181c1e 60%, #131718); --cream: #ece4d0; }
+body { background: var(--bg) url(ink/wall.webp) 50% 0 / 510px; }
+body.has-glorb.at-home { background: var(--bg) url(ink/wall.webp) 50% 0 / 510px; }
+#glorb { background: var(--bg); }
+#view, body.has-glorb.at-home #view { background: linear-gradient(180deg, rgba(11, 13, 14, .2), rgba(11, 13, 14, .72) 340px), url(ink/wall.webp) 50% 0 / 510px; border-top: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); }
+body #deck { background: linear-gradient(180deg, #1c2123, #121617); border-top: 1px solid #000; box-shadow: inset 0 1px 0 rgba(236, 228, 208, .12), 0 14px 30px -14px #000; }
+.key { background: var(--plate); box-shadow: inset 0 1px 0 rgba(236, 228, 208, .09), 0 2px 0 #07090a, 0 0 0 1px #07090a; border-radius: 5px; }
+.key.art .glyph { background: color-mix(in srgb, var(--cream) 62%, transparent); }
+.key.art.in .glyph { background: var(--cream); } .key.art.in .gw { filter: none; } .key::after { background: #2c3234; } .key.in::after { background: #ffb45c; box-shadow: 0 0 8px #ff9d3c; }
+.tool { background: rgba(16, 19, 20, .72); border-color: #2c3234; border-radius: 7px; } .tool.swatch { background: var(--accent); border-radius: 7px; box-shadow: inset 0 0 0 4px #14181a, 0 0 0 1px #2c3234; }
+[hidden] { display: none !important; }
+:root, :root[data-theme="dark"] { --logo-c: var(--cream); --logo-o: #b9b3a2; }
+
+/* the stage */
+@media (max-aspect-ratio: 1/1) { body.at-home { --band: 70svh; } }
+@media (min-aspect-ratio: 1/1) { body.at-home { --band: min(66.667vw, 76svh); } }
+canvas.lineup.home { z-index: 0; pointer-events: none; }
+canvas.lineup, .train-ui { translate: 0 var(--lift, 0px); }
+canvas.lineup { view-transition-name: train; } ::view-transition-old(train) { display: none; } ::view-transition-new(train) { animation: none; opacity: 1; }
+.train-ui.home .tr-name, .train-ui.home .tr-tabs, .train-ui.home .tr-card { display: none; }
+body.station #glorb { background: none !important; }
+body.station #glorb canvas.glorb-c, body.station #glorb canvas.weave { opacity: 0 !important; }
+body.station .stage-frame, body.train-on .stage-frame { display: none; }
+#home-stage { transition: opacity .35s; } body.train-on #home-stage { opacity: 0; }
+.sec-title i { background: linear-gradient(180deg, var(--cream), #a9a392) !important; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .8)); }
+body.station .sec-title { filter: drop-shadow(0 0 16px rgba(0, 0, 0, .8)); }
+
+/* the way in */
+#games-sign { display: none; position: absolute; left: 50%; bottom: calc(100% + 14px); translate: -50% 0; z-index: 14; width: min(62vw, 270px); padding: 5px 20px 3px; border-radius: 7px; text-decoration: none; background: var(--plate);
+  box-shadow: inset 0 1px 0 rgba(236, 228, 208, .16), inset 0 0 0 3px #0c0f10, inset 0 0 0 4px #2f3638, 0 0 0 1px #000, 0 12px 26px rgba(0, 0, 0, .7); transition: transform .18s cubic-bezier(.2, 1.4, .4, 1); -webkit-tap-highlight-color: transparent; }
+body.at-home.station #games-sign { display: block; animation: sign-in .9s .25s cubic-bezier(.2, 1.2, .4, 1) both; }
+@keyframes sign-in { from { opacity: 0; transform: translateY(26px) scale(.94); } }
+#games-sign img { width: 100%; height: auto; } #games-sign i { position: absolute; left: 14px; right: 14px; bottom: -1px; height: 2px; background: #ff9d3c; box-shadow: 0 0 12px #ff9d3c; }
+#games-sign:hover { transform: translateY(-2px); } #games-sign:active { transform: scale(.96); }
+
+/* the shelves */
+.shelf { border-top: 1px solid #000; box-shadow: inset 0 1px 0 rgba(236, 228, 208, .06); }
+.shelf-head h3.lett { height: clamp(26px, 5.4vw, 44px); aspect-ratio: var(--ar); background: linear-gradient(180deg, var(--cream), #aaa492); -webkit-mask: var(--art) center / contain no-repeat; mask: var(--art) center / contain no-repeat; align-self: center; }
+.shelf-head > a:first-child { align-items: center; } .shelf-head i { color: #ff9d3c; }
+.shelf-more, .soon a { color: var(--cream); opacity: .8; }
+.shelf-figures { background: none; }
+.cars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; padding: 0 var(--gut) 20px; max-width: 1260px; }
+.carside { position: relative; display: grid; place-items: center; height: clamp(132px, 34vw, 190px); padding: 12px 18px 16px; border-radius: 6px; overflow: hidden; background:
+    repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), rgba(0, 0, 0, .55) calc(25% - 2px) calc(25% - 1px), rgba(236, 228, 208, .05) calc(25% - 1px) 25%), radial-gradient(120% 90% at 50% 0, #2a3133, #15191a 62%, #0e1112);
+  box-shadow: inset 0 1px 0 rgba(236, 228, 208, .13), 0 0 0 1px #000, 0 10px 22px -12px #000; transition: transform .25s cubic-bezier(.2, 1.3, .4, 1); }
+.carside::after { content: ''; position: absolute; left: 0; right: 0; bottom: 11px; height: 2px; background: var(--b); box-shadow: 0 0 14px 1px color-mix(in srgb, var(--b) 60%, transparent); }
+.carside .tag { max-width: 82%; max-height: 100%; width: auto; height: auto; position: relative; } .carside:active { transform: scale(.98); }
+@media (hover: hover) { .carside:hover { transform: translateY(-3px); } .carside:hover::after { height: 3px; } }
+@media (max-width: 640px) { .cars { grid-template-columns: 1fr 1fr; } .carside { height: 118px; padding: 8px 8px 16px; } }
+.tile .cover, .card, .card .cover, .essay-card, .wall figure, .gallery img, .screen, .viewer { border-radius: 6px !important; }
+.tile .cover.app, .card .cover.app, .g-head .app { border-radius: 22.5% !important; }
+.card, .essay-card { background: var(--plate); border: 0; box-shadow: inset 0 1px 0 rgba(236, 228, 208, .1), 0 0 0 1px #000, 0 10px 22px -14px #000; }
+.btn, .pill, .plate { border-radius: 5px; }
+h3.sub { font: 600 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+/* a game's page */
+.g-sheet { display: grid; gap: 18px 34px; padding: 26px 0 30px; }
+.g-head { display: flex; align-items: center; gap: 16px; } .g-head .app { width: 74px; height: 74px; box-shadow: 0 0 0 1px #000, 0 8px 18px -8px #000; } .g-head h2 { margin: 0; font: 700 clamp(25px, 6vw, 38px)/1.05 var(--ui); letter-spacing: -.025em; text-wrap: balance; } .g-head span { font: 400 12px var(--mono); color: var(--muted); }
+.g-main p { margin: 16px 0 18px; max-width: 56ch; color: #c9c6bb; font-size: 17px; }
+.g-go { display: flex; flex-wrap: wrap; gap: 10px; }
+.plate { display: inline-grid; place-items: center; min-height: 48px; padding: 0 24px; border: 0; cursor: pointer; font: 600 16px var(--ui); text-decoration: none; color: var(--cream); background: var(--plate); box-shadow: inset 0 1px 0 rgba(236, 228, 208, .14), 0 0 0 1px #000, 0 3px 0 #050708; touch-action: manipulation; }
+.plate:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(236, 228, 208, .1), 0 0 0 1px #000, 0 1px 0 #050708; } .plate.hot { background: linear-gradient(180deg, #f3ecda, #d8cfb8); color: #14181a; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px #000, 0 3px 0 #6f6955; }
+.g-qr { display: none; align-items: center; gap: 14px; margin-top: 24px; color: var(--muted); font-size: 14px; } .g-qr img { background: #ece7da; padding: 6px; border-radius: 5px; } .g-qr span { max-width: 26ch; }
+.screen { position: relative; margin: 0; overflow: hidden; background: #000; box-shadow: 0 0 0 1px #000, 0 0 0 6px #171b1c, 0 0 0 7px #000, 0 0 60px -10px rgba(236, 228, 208, .16); } .screen[data-trailer] { cursor: pointer; }
+.screen video, .screen img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; } .screen b { position: absolute; left: 12px; bottom: 12px; padding: 8px 12px; border-radius: 4px; background: rgba(8, 10, 11, .78); font: 500 13px var(--ui); color: var(--cream); }
+@media (min-width: 820px) { .g-sheet { grid-template-columns: 1fr 1.25fr; align-items: center; } } @media (hover: hover) and (min-width: 820px) { .g-qr { display: flex; } }
+.cinema { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: rgba(5, 6, 7, .95); animation: cin .25s; } @keyframes cin { from { opacity: 0; } }
+.cinema video { max-width: 100vw; max-height: 100dvh; width: auto; height: auto; } .cinema button { position: absolute; right: 14px; top: calc(14px + env(safe-area-inset-top)); width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgba(23, 27, 28, .85); color: var(--cream); font-size: 26px; cursor: pointer; }
+
+/* the name of the car clears the bar at the top, also under an iPhone's notch */
+.tr-name { top: calc(env(safe-area-inset-top) + 74px); } .train-ui.low .tr-name { top: calc(env(safe-area-inset-top) + 56px); }
+.tr-name img { margin: 0 0 0 -18px; max-height: clamp(96px, 17vh, 180px); }
+
+/* 'tap me to talk' hangs beside his head on the platform, clear of the sign */
+body.at-home.station #home-stage #mini.hero .mini-hint:not([hidden]) { left: 50%; bottom: 95%; translate: -50% 0; color: var(--cream); text-shadow: 0 1px 6px #000; }
+body.station #hero .role { color: var(--cream); opacity: .8; text-shadow: 0 1px 5px #000, 0 0 12px #000; }
+body.station-stage #glorb { background: none !important; } body.station-stage #glorb canvas.glorb-c, body.station-stage #glorb canvas.weave { opacity: 0 !important; }
+body.station-stage .stage-frame, body.station-stage .about-floor { display: none !important; }

@@ -16,8 +16,8 @@
 // Same API as the weave (set/theme/accent/kick/pause/visible/anchor/canvas), so it drops into
 // the same slot. It is drawn on a plain 2D canvas -- no three.js for a backdrop -- with the
 // 'lighter' composite standing in for the original's additive GL lines.
-import { oklchHex } from './palette.js?v=7fa72879';
-import { makeCarve } from './weave.js?v=339f448a';
+import { oklchHex } from './palette.js?v=f4fae9eb';
+import { makeCarve } from './weave.js?v=1b0b18ce';
 
 export const MANDALA = {
   // world units -> px: `4000 * size` units = half the SHORTER side, so the whole spread fits.
