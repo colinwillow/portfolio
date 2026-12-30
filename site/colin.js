@@ -14,9 +14,9 @@
 
 import * as THREE from '../vendor/three.module.min.js';
 import { microphone } from './mic.js?v=d288f3ac';
-import { ears } from './ears.js?v=44891313';
+import { ears } from './ears.js?v=c1406d24';
 import { paint, alone } from './ink.js?v=66f95e0c';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=6627fce3';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=bff02ec0';
 import { mouth, speakBuffer, hush, VISEME, JAW } from './speech.js?v=86e3fd1c';
 
 export const BRAIN = 'https://orb-brain.colinwillowtree.workers.dev';

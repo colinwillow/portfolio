@@ -1203,3 +1203,9 @@ body.intro-dark #home-stage { opacity: 0; transition: none; }
 #shelf-play .shelf-head h3, #shelf-play .shelf-head i { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .mini-cord { display: none; position: absolute; translate: -50% 0; background: #0c0e0f; pointer-events: none; z-index: 6; }
+
+/* THE WAY IN, CLEARER: hardly any milk in it. The wet floor shows through; the light is in the edge and in one soft streak. */
+.ie-body { --pf: linear-gradient(112deg, rgba(255, 255, 255, .20) 0, rgba(255, 255, 255, .045) 26%, rgba(255, 255, 255, .015) 58%, rgba(255, 255, 255, .09) 100%); --pl: rgba(255, 255, 255, .82); -webkit-backdrop-filter: blur(1.2px) brightness(1.22) saturate(1.25); backdrop-filter: blur(1.2px) brightness(1.22) saturate(1.25); }
+.ie-face { text-shadow: 0 1px 10px rgba(0, 0, 0, .75); } .intro-enter:active .ie-body, .intro-enter:hover .ie-body { --pf: linear-gradient(112deg, rgba(255, 255, 255, .34) 0, rgba(255, 255, 255, .12) 30%, rgba(255, 255, 255, .08) 60%, rgba(255, 255, 255, .2) 100%); }
+/* on a phone the film is the first thing under the train; who it is and the way in come after it */
+@media (max-width: 819px) { .g-sheet { padding-top: 14px; } .g-sheet .screen { order: -1; } }

@@ -16,15 +16,15 @@
 //   * no post-processing, no shadow maps: the light is in the bake, and the resolution drops
 //     by itself if frames run long.
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=6627fce3';
-import { CARS, IN } from './train-cars.js?v=5fd77054';
+import { loadCharacter, skinnedBounds, pickClip, play, prefetchGLB } from './rig.js?v=bff02ec0';
+import { CARS, IN } from './train-cars.js?v=85ff3939';
 import { snd } from './sound.js?v=4ed15931';
 import { microphone } from './mic.js?v=d288f3ac';
-import { ears } from './ears.js?v=4abc859d';
+import { ears } from './ears.js?v=49e2f90c';
 import { backdrop } from './train-ring.js?v=dfaf5e7e';
-import { generator } from './train-gen.js?v=92738e78';
-import { visitor } from './train-visit.js?v=ad3fe8fe';
-import { TALKERS, converse, jaw } from './talk.js?v=9b7290df';
+import { generator } from './train-gen.js?v=7f91b74e';
+import { visitor } from './train-visit.js?v=8870ad94';
+import { TALKERS, converse, jaw } from './talk.js?v=831e6095';
 import { paint, lamps, U, COMMON } from './ink.js?v=66f95e0c';
 import { fleet, mesh, station, cones, mirror, material, panelMaterial, rawC } from './train-look.js?v=ecf32aef';
 
@@ -370,7 +370,7 @@ S.ringK = damp(S.ringK || 0, S.home && !S.fly && !(S.dark && !S.dark.ring) ? 1 :
     /** his particles where they are seen, in page pixels (same shape as the engine's own `drawn`) */
     get seen() { return ring.seen.li ? ring.seen : null; }, dots: null,
     /** the generator on the platform: true = it unfolds out of the floor, false = it folds away for good */
-    gen(v) { if (v && !S.gen) { S.gen = generator(scene, new THREE.Vector3(HOME.x, 0, HOME.z)); LAMPS.push(S.gen.lamp); } if (!S.gen) return; S.gen.open(v); if (v) return;
+    gen(v) { if (v && !S.gen) { S.gen = generator(scene, new THREE.Vector3(HOME.x, 0, HOME.z)); LAMPS.push(S.gen.lamp); } if (!S.gen) return; if (v === 'lift') { S.gen.lift(); snd.play('servo', .34, .5, 0, 0, .5); snd.play('servo', .26, .62, 0, .5, .5); snd.play('door', .2, .55, 0, .1, .6); return; } S.gen.open(v); if (v) return;
       snd.play('servo', .3, .6, 0, 0, .5); snd.play('servo', .22, .8, 0, .22, .5); for (let i = 0; i < 4; i++) snd.play('clack', .22, .9 + i * .07, 0, .10 + i * .07, .6); snd.play('latch', .4, .7, 0, .95, .7); snd.play('door', .22, .7, 0, .55, .6); }, get genUp() { return S.gen?.up || 0; }, nameAt(y, w) { S.gen?.nameAt(y, w); },
     /** the lens on the platform, for things drawn over it on the page: world metres to page pixels */
     lens() { const r = cv.getBoundingClientRect(); lensM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); return { m: lensM.elements, x: r.left, y: r.top, w: r.width, h: r.height, ox: HOME.x, oz: HOME.z, core: S.gen?.core, front: 2.62 }; },

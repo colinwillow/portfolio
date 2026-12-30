@@ -41,7 +41,7 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#a9a69
        head projected every frame, so an arm swing is what shoves them. */
     const me = { ok: false, on: false, cv: Object.assign(document.createElement('canvas'), { className: 'intro-me' }) };
     document.body.appendChild(me.cv);   // outside the intro: he keeps walking after it has faded
-    import('./intro-me.js?v=35a667e7').then(m => m.mountMe(me.cv, { bg, mode: DEPTH ? 'depth' : 'side' })).then(api => { if (api) { me.api = api; me.ok = true; } }).catch(() => {});
+    import('./intro-me.js?v=4a6d2686').then(m => m.mountMe(me.cv, { bg, mode: DEPTH ? 'depth' : 'side' })).then(api => { if (api) { me.api = api; me.ok = true; } }).catch(() => {});
     document.body.appendChild(el);
     const cv = el.querySelector('canvas'), g = cv.getContext('2d'), g0 = g;
     /* Depth: a third of the dots are drawn on a layer ABOVE him, so he walks
@@ -513,15 +513,15 @@ export function playIntro({ build = '', role = '', bg = '#f3e4c6', rim = '#a9a69
       if (blown || walking) return;
       el.querySelector('.intro-enter')?.classList.add('go');   // the button transforms on the way out
       if (me.ok) {                         // he walks through first
-        walking = true; walkT0 = performance.now(); place?.()?.gen?.(false);
-        // the machine goes into the ground first; then he comes, over the place where it stood
-        setTimeout(() => { me.on = true; me.api.start(W, H); dispatchEvent(new Event('cw:walk')); }, place?.()?.genUp > 0.2 ? 780 : 0);
+        walking = true; walkT0 = performance.now(); const pl = place?.(), t0 = walkT0; if (me.api.depth) { pl?.gen?.('lift'); me.api.onUp = () => pl?.gen?.(false); }
+        // what stands on the gate dies down, the shaft stays open, and he comes up through it (pressed early: once it is open)
+        const go = () => { if (pl?.gen && pl.genUp < .97 && performance.now() - t0 < 3200) return setTimeout(go, 60); me.on = true; walkT0 = performance.now(); me.api.start(W, H); dispatchEvent(new Event('cw:walk')); }; setTimeout(go, me.api.depth ? 520 : 0);
         front.fill(1); curtainAt();   // he starts BEHIND the field: every dot is in front of him
         el.classList.add('walk');
         resolve('entered');
         return;
       }
-      converge();
+      converge(); place?.()?.gen?.(false);
       resolve('entered');
     }
     /* Which of his particles each dot belongs to. Green dots take his core and

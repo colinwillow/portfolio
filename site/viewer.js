@@ -4,7 +4,7 @@
 
 import { paint, alone, U } from './ink.js?v=66f95e0c';
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=6627fce3';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=bff02ec0';
 
 function facing(model) {
   const toes = [], v = new THREE.Vector3(), w = new THREE.Vector3(), sum = new THREE.Vector3();

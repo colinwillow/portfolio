@@ -6,7 +6,7 @@
 import { paint, alone } from './ink.js?v=66f95e0c';
 import { snd } from './sound.js?v=4ed15931';
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=6627fce3';
+import { loadCharacter, skinnedBounds, pickClip, play } from './rig.js?v=bff02ec0';
 
 export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
   const c = await loadCharacter(new URL('../models/colin.glb', import.meta.url).href);
@@ -90,6 +90,9 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
     const st = document.getElementById('home-stage'), r = st?.getBoundingClientRect();
     return r && r.height > 40 && getComputedStyle(st).display !== 'none' ? r : null;
   };
+  /* the floor of the platform with the gate's round hole in it, drawn into the depth only: whatever of him is
+     still under the floor is hidden by it, and what you could see down through the hole is not */
+  const RISE = 2.5, hole = new THREE.Mesh(new THREE.RingGeometry(.61, 60, 72, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); hole.renderOrder = -50; hole.frustumCulled = false; hole.visible = false; scene.add(hole); const y00 = c.model.position.y; let said = false;
   let depth = mode === 'depth', Z0 = 0, walkT = 0, endT = 0;
   const STOP = 0.6;   // seconds of slowing to a stand at the end
   function aim() {
@@ -104,8 +107,8 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
   function layout(w, hgt) {
     W = w; H = hgt; renderer.setSize(W, H, false); camera.aspect = W / H;
     if (depth) {
-      // the walk: about three and a half seconds of steps from far back, then a stand
-      walkT = 2.3; Z0 = speed * (walkT + STOP * 0.5); endT = walkT + STOP;
+      // THE LIFT: the gate is open where he is going to stand, and he comes up through it
+      walkT = RISE; endT = RISE + .35; hole.scale.setScalar(h / 1.85); hole.visible = true;
       if (aim()) { dur = endT; return; }
       depth = false; c.model.rotation.y = Math.PI / 2; c.model.position.x = 0;   // no stage to aim at: the side walk
     }
@@ -145,9 +148,9 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
       } }
   }
   function silhouette() {
-    const bg = scene.background; scene.overrideMaterial = flat; scene.background = new THREE.Color(0);
+    const bg = scene.background; const hv = hole.visible; hole.visible = false; scene.overrideMaterial = flat; scene.background = new THREE.Color(0);
     renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
-    scene.overrideMaterial = null; scene.background = bg;
+    scene.overrideMaterial = null; scene.background = bg; hole.visible = hv;
     renderer.readRenderTargetPixels(rt, 0, 0, mw, mh, raw);
     // the target is stored bottom-up; flip into screen rows as it is copied
     for (let y = 0; y < mh; y++) { const sr = (mh - 1 - y) * mw * 4, dr = y * mw;
@@ -173,17 +176,14 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
     t += dt;
     if (depth) {
       aim();                                    // the page may scroll or resize under him: follow its stage
-      // distance covered: full pace, then easing to a stand over STOP (the step slows with him)
-      const u = Math.max(0, Math.min(1, (t - walkT) / STOP)), pace = t < walkT ? 1 : 1 - u;
-      const done = t < walkT ? speed * t : speed * (walkT + STOP * (u - u * u / 2));
-      c.model.position.z = -Z0 + done;
-      if (!gone) cv.style.opacity = String(Math.min(1, t / 0.75));   // stepping out of the dark
-      if (walkA) walkA.timeScale = PACE * Math.max(0.15, pace);
-      if (idle && !stood && t > walkT + STOP * 0.35) { stood = true; play(c.mixer, idle, { fade: STOP * 0.65 }); }
+      const u = Math.max(0, Math.min(1, t / RISE)), e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+      if (!stood) { stood = true; walkA?.stop(); play(c.mixer, idle || walk, { fade: 0 }); snd.play('servo', .3, .55, 0, .05, .5); snd.play('servo', .22, .7, 0, .9, .5); }
+      c.model.position.y = y00 - (1 - e) * h * 1.10; c.model.position.z = 0; c.model.rotation.y = -1.1 * (1 - e) * (1 - e);
+      if (u >= 1 && !said) { said = true; hole.visible = false; snd.play('latch', .4, .7, 0, 0, .7); snd.step(0, .3, .4); api.onUp?.(); }
     } else c.model.position.x = x0 + (x1 - x0) * Math.min(1, t / dur);
     c.mixer.update(dt);
     // his steps, on the frame the other foot takes over, louder as he comes
-    if (depth && t < walkT + STOP * .7 && bones.LeftFoot && bones.RightFoot) { bones.LeftFoot.getWorldPosition(v); const a = v.y; bones.RightFoot.getWorldPosition(v); const f = a < v.y; if (f !== foot && foot !== null) snd.step(f ? -.12 : .12, .10 + .28 * Math.min(1, t / walkT), 1 - .5 * Math.min(1, t / walkT)); foot = f; }
+    if (!depth && bones.LeftFoot && bones.RightFoot) { bones.LeftFoot.getWorldPosition(v); const a = v.y; bones.RightFoot.getWorldPosition(v); const f = a < v.y; if (f !== foot && foot !== null) snd.step(f ? -.12 : .12, .10 + .28 * Math.min(1, t / walkT), 1 - .5 * Math.min(1, t / walkT)); foot = f; }
     alone(cv.width, cv.height, renderer.getPixelRatio()); renderer.render(scene, camera);
     silhouette();
     const sx = depth ? lastX : (c.model.position.x / (span * 2) + 0.5) * W;          // his screen speed, px per 60 Hz frame
@@ -212,8 +212,7 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
     renderer.dispose(); cv.remove();
   }
   const pxM = () => H / (2 * camera.position.z * Math.tan(camera.fov * Math.PI / 360));
-  frame();
-  return {
+  const api = {
     start(w, hgt) { layout(w, hgt); maskSize(); t = 0; running = true; clock.getDelta(); lastX = (x0 / (span * 2) + 0.5) * W; cv.classList.add('on'); },
     /** where a screen point is against his body: depth (0 clear .. 1 deep inside) and the
         outward normal, from the silhouette field. null while he is not on screen. */
@@ -244,4 +243,6 @@ export async function mountMe(cv, { bg = '#f3e4c6', mode = 'depth' } = {}) {
     },
     dispose,
   };
+  frame();
+  return api;
 }

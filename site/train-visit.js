@@ -1,11 +1,11 @@
 // MINI-COLIN, ABOARD. When you ride to a game he comes along: drops through the hatch, rolls out of it,
 // stands at the edge of the deck dressed for the place, and walks over to whoever you pick.
 import * as THREE from '../vendor/three.module.min.js';
-import { loadCharacter, skinnedBounds, play } from './rig.js?v=6627fce3';
+import { loadCharacter, skinnedBounds, play } from './rig.js?v=bff02ec0';
 import { paint } from './ink.js?v=66f95e0c';
-import { paintMouth, canon } from './colin.js?v=0c33b95e';
+import { paintMouth, canon } from './colin.js?v=7855d40a';
 import { snd } from './sound.js?v=4ed15931';
-import { IN } from './train-cars.js?v=5fd77054';
+import { IN } from './train-cars.js?v=85ff3939';
 
 const abs = u => new URL('../' + u, import.meta.url).href, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
